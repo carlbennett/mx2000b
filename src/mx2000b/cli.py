@@ -18,25 +18,32 @@ def seq_lines(seq):
 
 
 def send(seq, polling_first=True):
+    """Send writes. A full Apply starts with the polling rate; if that changes
+    the rate the mouse resets and re-enumerates (the rest of the writes would
+    be lost), so wait for it to come back before sending the rest."""
+    m = device.Mouse()
+    if not polling_first:
+        try:
+            m.send(seq)
+        finally:
+            m.close()
+        return
+    before = device.interface_paths()
+    try:
+        m.write(*seq[0])
+    except OSError:
+        pass  # the mouse may drop off the bus before the write completes
+    finally:
+        m.close()
+    time.sleep(1.5)
+    if device.interface_paths() != before:
+        print("polling rate changed, the mouse reset; waiting for it to reconnect", file=sys.stderr)
+    if not device.wait_until_writable():
+        raise SystemExit("mouse did not come back writable; is udev/70-mx2000b.rules installed? "
+                         "Run the command again to finish")
     m = device.Mouse()
     try:
-        if polling_first:
-            m.write(*seq[0])
-            time.sleep(0.5)
-            try:
-                m.write(*seq[1])     # fails if the mouse reset after a rate change
-            except OSError:
-                m.close()
-                print("polling rate changed, waiting for the mouse to reconnect", file=sys.stderr)
-                if not device.wait_for_reset(m.paths):
-                    raise SystemExit("mouse did not come back; run the command again")
-                m = device.Mouse()
-                m.send(seq[:1])
-                time.sleep(0.5)
-                m.send(seq[1:2])
-            m.send(seq[2:])
-        else:
-            m.send(seq)
+        m.send(seq[1:])
     finally:
         m.close()
 

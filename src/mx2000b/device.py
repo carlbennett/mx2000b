@@ -56,14 +56,28 @@ class Mouse:
             time.sleep(delay)
 
 
-def wait_for_reset(old, timeout=8.0):
-    """After a polling change the mouse re-enumerates; wait for new nodes."""
+def interface_paths():
+    """Sysfs device paths of the mouse's hidraw nodes; they change when it re-enumerates."""
+    out = set()
+    for h in glob.glob("/sys/class/hidraw/hidraw*"):
+        try:
+            u = open(os.path.join(h, "device", "uevent")).read()
+        except OSError:
+            continue
+        if f"HID_ID={HID_ID}" in u:
+            out.add(os.path.realpath(os.path.join(h, "device")))
+    return out
+
+
+def wait_until_writable(timeout=10.0):
+    """Wait until interfaces 1 and 2 exist and can be opened for writing."""
     end = time.time() + timeout
     while time.time() < end:
         n = find_nodes()
-        if 1 in n and 2 in n and all(os.path.exists(p) for p in n.values()):
+        if 1 in n and 2 in n:
             try:
-                os.close(os.open(n[1], os.O_RDWR))
+                for i in (1, 2):
+                    os.close(os.open(n[i], os.O_RDWR))
                 return True
             except OSError:
                 pass
