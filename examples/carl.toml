@@ -1,0 +1,21 @@
+# Carl's MX-2000B setup (as it has been for about ten years).
+polling = 500
+dpi = 2000
+
+[led]
+color = "0000fe"      # RRGGBB, 00-ff per channel
+brightness = "high"   # off, low, middle, high
+pulse = "steady"      # steady, slow, middle, fast
+
+[buttons]
+left = "mouse:left"
+right = "mouse:right"
+middle = "mouse:middle"
+forward = "mouse:forward"
+back = "mouse:back"
+tilt_left = "media:previous"
+tilt_right = "media:next"
+dpi_up = "dpi:up"
+dpi_down = "dpi:down"
+button6 = "media:play_pause"
+button8 = "media:stop"

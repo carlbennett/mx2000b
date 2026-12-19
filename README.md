@@ -1,0 +1,71 @@
+# mx2000b
+
+Configure a Perixx MX-2000B gaming mouse (Holtek USB `04d9:a067`) on Linux: buttons, macros, media keys, LED colour, brightness and pulsing, DPI and polling rate.
+
+The kernel's `hid-holtek-mouse` driver already handles the mouse as an input device. This tool only does what the Windows configuration app did. It writes the same 209 packets as the app's Apply button, byte for byte (see `tests/`).
+
+## Install
+
+```
+pip install --user .
+sudo cp udev/70-mx2000b.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger
+```
+
+The udev rule lets the logged-in user write to the mouse's hidraw nodes. Without it, run the tool as root.
+
+## Use
+
+```
+mx2000b find                     # show the mouse's hidraw nodes
+mx2000b apply examples/carl.toml # write a whole configuration
+mx2000b apply -n my.toml         # print the writes instead of sending them
+mx2000b color ff8000             # LED colour only
+mx2000b brightness middle        # off, low, middle, high
+mx2000b pulse slow               # steady, slow, middle, fast
+mx2000b dpi 1500                 # 500 1000 1500 2000 3000 4000 5000
+```
+
+Settings are stored in the mouse and survive unplugging. `apply` rewrites everything: anything the file leaves out goes back to the app's defaults.
+
+## Configuration
+
+See `examples/carl.toml`. Top level: `polling` (500 or 1000), `dpi`, `[led]`, `[buttons]`, `[macros]`.
+
+Buttons: `left right middle forward back tilt_left tilt_right dpi_up dpi_down button6 button8`. The Windows app numbers them 1 left, 2 tilt_left, 3 middle, 4 forward, 5 back, 6 button6, 7 right, 8 button8, 9 tilt_right, 10 dpi_up, 11 dpi_down.
+
+Button functions:
+
+| Spec | Does |
+|---|---|
+| `mouse:left` … `mouse:forward` | a mouse button (`left right middle back forward`) |
+| `key:a`, `key:f12`, `key:rctrl` | one keyboard key |
+| `key:ctrl+c` | a chord, stored as a macro like the app's shortcuts |
+| `media:volume_up`, `media:0x192` | a consumer key: a name from `keys.py` or any usage up to `0x2FFF` |
+| `scroll:left`, `scroll:right` | horizontal scroll (the tilt defaults) |
+| `dpi:up`, `dpi:down` | step the DPI |
+| `led:cycle` | switch LED colour |
+| `double_click` | two left clicks |
+| `macro:NAME` | a macro from `[macros]` |
+| `disabled` | nothing |
+
+Macros are lists of steps: `"a"` taps a key, `"ctrl+a"` taps a chord, `"+shift"` presses and `"-shift"` releases. Mouse buttons are `mouse_left` … `mouse_forward`. The mouse plays one event every 50 ms, holds at most 47 events, and as a 6-key-rollover keyboard it loses releases when more than 6 keys are held at once.
+
+```toml
+[macros]
+greet = ["+shift", "h", "-shift", "i"]
+
+[buttons]
+button6 = "macro:greet"
+```
+
+## Not supported yet
+
+- Delays inside macros (the app's Insert Delay format was never recorded).
+- Reading the configuration back from the mouse.
+
+## Protocol
+
+Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
+
+Changing the polling rate makes the mouse reset and re-enumerate; the tool waits for it to come back before continuing.

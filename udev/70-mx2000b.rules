@@ -1,0 +1,3 @@
+# Let the logged-in user write the MX-2000B's configuration interfaces (hidraw).
+# Install: sudo cp udev/70-mx2000b.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+KERNEL=="hidraw*", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="a067", TAG+="uaccess"

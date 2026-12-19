@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mx2000b"
+version = "0.1.0"
+description = "Configure a Perixx MX-2000B (Holtek 04d9:a067) gaming mouse on Linux"
+requires-python = ">=3.11"
+
+[project.scripts]
+mx2000b = "mx2000b.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
