@@ -56,6 +56,22 @@ class Mouse:
             time.sleep(delay)
 
 
+def polling_hz():
+    """Current polling rate, from the USB bInterval Linux read when the mouse connected."""
+    for h in glob.glob("/sys/class/hidraw/hidraw*"):
+        try:
+            u = open(os.path.join(h, "device", "uevent")).read()
+        except OSError:
+            continue
+        if f"HID_ID={HID_ID}" not in u or "/input1\n" not in u + "\n":
+            continue
+        intf = os.path.dirname(os.path.realpath(os.path.join(h, "device")))
+        for ep in glob.glob(os.path.join(intf, "ep_8*")):
+            ms = int(open(os.path.join(ep, "bInterval")).read(), 16)
+            return 1000 // ms if ms else None
+    return None
+
+
 def interface_paths():
     """Sysfs device paths of the mouse's hidraw nodes; they change when it re-enumerates."""
     out = set()
@@ -67,6 +83,17 @@ def interface_paths():
         if f"HID_ID={HID_ID}" in u:
             out.add(os.path.realpath(os.path.join(h, "device")))
     return out
+
+
+def wait_for_change(before, timeout=5.0):
+    """Wait until the mouse's sysfs devices differ from ``before`` (it re-enumerated)."""
+    end = time.time() + timeout
+    while time.time() < end:
+        now = interface_paths()
+        if now and now != before:
+            return True
+        time.sleep(0.1)
+    return False
 
 
 def wait_until_writable(timeout=10.0):

@@ -17,35 +17,35 @@ def seq_lines(seq):
     return out
 
 
-def send(seq, polling_first=True):
-    """Send writes. A full Apply starts with the polling rate; if that changes
-    the rate the mouse resets and re-enumerates (the rest of the writes would
-    be lost), so wait for it to come back before sending the rest."""
+def send(seq):
     m = device.Mouse()
-    if not polling_first:
-        try:
-            m.send(seq)
-        finally:
-            m.close()
-        return
+    try:
+        m.send(seq)
+    finally:
+        m.close()
+
+
+def set_polling(hz):
+    """Change the polling rate if needed. The mouse disconnects and re-enumerates."""
+    if device.polling_hz() == hz:
+        return False
     before = device.interface_paths()
-    try:
-        m.write(*seq[0])
-    except OSError:
-        pass  # the mouse may drop off the bus before the write completes
-    finally:
-        m.close()
-    time.sleep(1.5)
-    if device.interface_paths() != before:
-        print("polling rate changed, the mouse reset; waiting for it to reconnect", file=sys.stderr)
-    if not device.wait_until_writable():
-        raise SystemExit("mouse did not come back writable; is udev/70-mx2000b.rules installed? "
-                         "Run the command again to finish")
     m = device.Mouse()
     try:
-        m.send(seq[1:])
+        m.write(*protocol.cmd_polling(hz))
+    except OSError:
+        pass  # the mouse can drop off the bus before the write completes
     finally:
         m.close()
+    print(f"polling rate set to {hz} Hz; waiting for the mouse to reconnect", file=sys.stderr)
+    if not device.wait_for_change(before) or not device.wait_until_writable():
+        raise SystemExit("mouse did not come back writable; is udev/70-mx2000b.rules installed?")
+    end = time.time() + 3
+    while device.polling_hz() != hz and time.time() < end:
+        time.sleep(0.2)  # sysfs can lag the hidraw nodes
+    if device.polling_hz() != hz:
+        raise SystemExit(f"mouse reconnected at {device.polling_hz()} Hz, not {hz} Hz")
+    return True
 
 
 def main(argv=None):
@@ -60,9 +60,11 @@ def main(argv=None):
     b.add_argument("level", choices=protocol.LEVELS["brightness"])
     p = sub.add_parser("pulse", help="set the LED pulsing only")
     p.add_argument("level", choices=protocol.LEVELS["pulse"])
+    pr = sub.add_parser("polling", help="set the polling rate only (the mouse reconnects)")
+    pr.add_argument("hz", type=int, choices=sorted(protocol.POLLING))
     d = sub.add_parser("dpi", help="set the DPI only (the DPI buttons still step from here)")
     d.add_argument("dpi", type=int, choices=protocol.DPI_LEVELS)
-    sub.add_parser("find", help="show the mouse's hidraw nodes")
+    sub.add_parser("find", help="show the mouse's hidraw nodes and polling rate")
     args = ap.parse_args(argv)
 
     if args.cmd == "find":
@@ -71,13 +73,20 @@ def main(argv=None):
             raise SystemExit("MX-2000B (04d9:a067) not found")
         for k in sorted(n):
             print(f"interface {k}: {n[k]}")
+        print(f"polling: {device.polling_hz()} Hz")
         return
     if args.cmd == "apply":
-        seq = protocol.apply_sequence(config.load(args.config))
+        cfg = config.load(args.config)
+        seq = protocol.apply_sequence(cfg)
         if args.dry_run:
             print("\n".join(seq_lines(seq)))
         else:
+            set_polling(cfg.polling)
             send(seq)
+        return
+    if args.cmd == "polling":
+        if not set_polling(args.hz):
+            print(f"already at {args.hz} Hz")
         return
     if args.cmd == "color":
         seq = [protocol.cmd_color(config.parse_color(args.rgb))]
@@ -85,7 +94,7 @@ def main(argv=None):
         seq = [protocol.cmd_level(args.cmd, args.level)]
     else:
         seq = [protocol.cmd_dpi(args.dpi)]
-    send(seq, polling_first=False)
+    send(seq)
 
 
 if __name__ == "__main__":

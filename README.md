@@ -24,6 +24,7 @@ mx2000b color ff8000             # LED colour only
 mx2000b brightness middle        # off, low, middle, high
 mx2000b pulse slow               # steady, slow, middle, fast
 mx2000b dpi 1500                 # 500 1000 1500 2000 3000 4000 5000
+mx2000b polling 1000             # 500 or 1000; the mouse reconnects
 ```
 
 Settings are stored in the mouse and survive unplugging. `apply` rewrites everything: anything the file leaves out goes back to the app's defaults.
@@ -68,4 +69,4 @@ button6 = "macro:greet"
 
 Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
 
-Changing the polling rate makes the mouse reset and re-enumerate; the tool waits for it to come back before continuing.
+The polling rate is a separate report 7 command whose value is the report interval in ms (1 = 1000 Hz, 2 = 500 Hz). The mouse then disconnects and re-enumerates with that USB bInterval, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to come back. The new device nodes need the udev rule; manual ACLs are lost.

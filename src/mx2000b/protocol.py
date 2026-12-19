@@ -2,8 +2,7 @@
 
 An Apply is 209 writes, in the order the Windows app sends them:
 
-  1      report 7: polling rate (the mouse resets if the rate changes)
-  2-4    report 7: fixed setup commands
+  1-4    report 7: fixed setup commands
   5-12   input2: button table, 8 packets x 2 records of (type, code, lo, hi)
   13     report 7: fixed setup command
   14-205 input2: 16 macro blocks of 12 packets
@@ -15,6 +14,10 @@ An Apply is 209 writes, in the order the Windows app sends them:
 A write is (kind, payload): kind "feature" = HID feature report 7 on
 interface 1 (payload = 07 + 7 wire bytes); kind "output" = output report on
 interface 2 (payload = prefix byte + 7 wire bytes).
+
+The polling rate is not part of an Apply: it is its own report 7 command
+(cmd_polling) and makes the mouse disconnect and re-enumerate with a new
+USB endpoint interval.
 """
 from dataclasses import dataclass, field
 
@@ -22,7 +25,7 @@ from . import codec
 from .keys import MOUSE, consumer_code, key_code
 
 DPI_LEVELS = (500, 1000, 1500, 2000, 3000, 4000, 5000)
-POLLING = {500: 0x03, 1000: 0x01}
+POLLING = {1000: 1, 500: 2}  # value = report interval in ms (= USB bInterval)
 LEVELS = {"brightness": ("off", "low", "middle", "high"),
           "pulse": ("steady", "slow", "middle", "fast")}
 
@@ -42,7 +45,7 @@ def feature(digits):
 def cmd_polling(hz):
     if hz not in POLLING:
         raise ValueError(f"polling must be one of {sorted(POLLING)}")
-    return feature(bytes([0, 0, 0, 0, 0, 1, POLLING[hz]]))
+    return feature(bytes([0, 0, 0, 0, 0, POLLING[hz], 0x01]))
 
 
 def cmd_dpi(dpi):
@@ -64,7 +67,8 @@ def cmd_level(kind, name):
                           0x0B if kind == "pulse" else 0x0C]))
 
 
-SETUP = {2: bytes([0, 0, 0, 0, 0, 1, 0x02]),
+SETUP = {1: bytes([0, 0, 0, 0, 0, 1, 0x03]),
+         2: bytes([0, 0, 0, 0, 0, 1, 0x02]),
          3: bytes([0xFF, 0, 0, 0, 0x0A, 0x0A, 0x12]),
          4: bytes([0, 0, 0, 0, 0x40, 1, 0x04]),
          13: bytes([0, 0, 0, 0x06, 0, 1, 0x05])}
@@ -183,8 +187,7 @@ class Config:
 
 
 def apply_sequence(cfg):
-    seq = [cmd_polling(cfg.polling)]
-    seq += [feature(SETUP[i]) for i in (2, 3, 4)]
+    seq = [feature(SETUP[i]) for i in (1, 2, 3, 4)]
     seq += [("output", bytes([pfx]) + w) for pfx, w in table_packets(cfg.buttons)]
     seq.append(feature(SETUP[13]))
     for rec in range(16):
