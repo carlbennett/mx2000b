@@ -65,29 +65,29 @@ button6 = "macro:greet"
 Use these as `media:NAME`. "Official" keys are in the Windows app's Media menu. The others are not offered by the app, but the mouse can send them. Each group is in code order.
 
 | Name | Code | Key | Official |
-|---|---|---|---|
-| `next` | `0xB5` | Next track | yes |
-| `previous` | `0xB6` | Previous track | yes |
-| `stop` | `0xB7` | Stop | yes |
-| `play_pause` | `0xCD` | Play/pause | yes |
-| `mute` | `0xE2` | Mute | yes |
-| `volume_up` | `0xE9` | Volume up | yes |
-| `volume_down` | `0xEA` | Volume down | yes |
-| `brightness_up` | `0x6F` | Screen brightness up | no |
-| `brightness_down` | `0x70` | Screen brightness down | no |
-| `media_select` | `0x183` | Media player on Windows, Settings on GNOME | no |
-| `mail` | `0x18A` | Email | no |
-| `calculator` | `0x192` | Calculator | no |
-| `my_computer` | `0x194` | File manager / My Computer | no |
-| `web_browser` | `0x196` | Open the web browser | no |
-| `lock_screen` | `0x19E` | Lock the screen | no |
-| `browser_search` | `0x221` | Browser search | no |
-| `browser_home` | `0x223` | Browser home page | no |
-| `browser_back` | `0x224` | Browser back | no |
-| `browser_forward` | `0x225` | Browser forward | no |
-| `browser_stop` | `0x226` | Browser stop | no |
-| `browser_refresh` | `0x227` | Browser refresh | no |
-| `browser_bookmarks` | `0x22A` | Browser bookmarks | no |
+|---|---|---|:---:|
+| `next` | `0xB5` | Next track | ✅ |
+| `previous` | `0xB6` | Previous track | ✅ |
+| `stop` | `0xB7` | Stop | ✅ |
+| `play_pause` | `0xCD` | Play/pause | ✅ |
+| `mute` | `0xE2` | Mute | ✅ |
+| `volume_up` | `0xE9` | Volume up | ✅ |
+| `volume_down` | `0xEA` | Volume down | ✅ |
+| `brightness_up` | `0x6F` | Screen brightness up | ➖ |
+| `brightness_down` | `0x70` | Screen brightness down | ➖ |
+| `media_select` | `0x183` | Media player on Windows, Settings on GNOME | ➖ |
+| `mail` | `0x18A` | Email | ➖ |
+| `calculator` | `0x192` | Calculator | ➖ |
+| `my_computer` | `0x194` | File manager / My Computer | ➖ |
+| `web_browser` | `0x196` | Open the web browser | ➖ |
+| `lock_screen` | `0x19E` | Lock the screen | ➖ |
+| `browser_search` | `0x221` | Browser search | ➖ |
+| `browser_home` | `0x223` | Browser home page | ➖ |
+| `browser_back` | `0x224` | Browser back | ➖ |
+| `browser_forward` | `0x225` | Browser forward | ➖ |
+| `browser_stop` | `0x226` | Browser stop | ➖ |
+| `browser_refresh` | `0x227` | Browser refresh | ➖ |
+| `browser_bookmarks` | `0x22A` | Browser bookmarks | ➖ |
 
 Every key in the table was tested: the mouse sends the right code. What a key does, if anything, depends on the operating system and desktop. On GNOME 51 with Firefox 160 (Wayland):
 
