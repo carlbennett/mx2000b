@@ -34,6 +34,35 @@ CASES = {
 }
 
 
+# The 24 swatches of the Windows app's Color tab and the report it sent for each.
+COLOURS = {
+    "000000": "073a23b00733a7b2",
+    "ff0080": "073a23b00733a7ae",
+    "fe0000": "073a23b00733a7a2",
+    "fe8081": "074223b00333a7a6",
+    "ff7f00": "073a1bb00333a7aa",
+    "ff8041": "074223b00333a7ac",
+    "ffff01": "07421bb00733a7aa",
+    "ffff81": "07421bb00733a7ae",
+    "008001": "074223b00333a7b2",
+    "00ff01": "07421bb00733a7b2",
+    "01ffff": "07321bb00733a7ba",
+    "81fdfb": "07120fb00733a7ba",
+    "0000fe": "072a23b00733a7b2",
+    "807ffe": "072a1fb00333a7b2",
+    "8080c0": "073a27b00333a7b0",
+    "0080ff": "073223b00333a7b2",
+    "408080": "073a25b00333a7b6",
+    "0000a0": "073a23b00733a7b7",
+    "ff00fe": "072a23b00733a7aa",
+    "fe80c0": "073a23b00333a7a0",
+    "ffffff": "07321bb00733a7aa",
+    "c0c0c0": "073a21b00533a7b0",
+    "7f00ff": "073227b00733a7aa",
+    "fe80fe": "072a23b00333a7a2",
+}
+
+
 def load_text(text):
     with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
         f.write(text)
@@ -79,6 +108,21 @@ class Codec(unittest.TestCase):
             self.assertEqual(bytes(codec.decode(payload[1:])), bytes([0, 0, 0, 0, 0, ms, 1]))
         with self.assertRaises(ValueError):
             protocol.cmd_polling(333)
+
+    def test_app_colours(self):
+        for rgb, wire in COLOURS.items():
+            with self.subTest(rgb):
+                self.assertEqual(protocol.cmd_color(config.parse_color(rgb))[1].hex(), wire)
+
+    def test_media_codes(self):
+        # Every code in each half of a packet must survive next to any neighbour.
+        for usage in range(0, 0x3000, 7):
+            f = protocol.parse_function(f"media:{usage:#x}")
+            d = codec.decode(protocol.table_packets({4: f, 5: f})[2][1])
+            self.assertEqual((d[4] | d[5] << 8, d[0] | d[1] << 8), (usage, usage))
+        # 0x183 on Back and 0x185 on tilt left: bytes confirmed on the mouse.
+        got = protocol.table_packets({4: protocol.parse_function("media:0x183"), 5: protocol.parse_function("media:0x185")})[2][1]
+        self.assertEqual(got.hex(), "5a2fdfb73fa7ca")
 
     def test_roundtrip_random(self):
         import random

@@ -56,20 +56,20 @@ def cmd_dpi(dpi):
 
 def cmd_color(rgb):
     r, g, b = rgb
-    return feature(bytes([0xFF, 0, 0, b, r, g, 0x0A]))
+    return feature(bytes([0, 0, 0, b, r, g, 0x0A]))
 
 
 def cmd_level(kind, name):
     levels = LEVELS[kind]
     if name not in levels:
         raise ValueError(f"{kind} must be one of {levels}")
-    return feature(bytes([0xFF, 0, 0, 0, 0, levels.index(name) + 1,
+    return feature(bytes([0, 0, 0, 0, 0, levels.index(name) + 1,
                           0x0B if kind == "pulse" else 0x0C]))
 
 
 SETUP = {1: bytes([0, 0, 0, 0, 0, 1, 0x03]),
          2: bytes([0, 0, 0, 0, 0, 1, 0x02]),
-         3: bytes([0xFF, 0, 0, 0, 0x0A, 0x0A, 0x12]),
+         3: bytes([0, 0, 0, 0, 0x0A, 0x0A, 0x12]),
          4: bytes([0, 0, 0, 0, 0x40, 1, 0x04]),
          13: bytes([0, 0, 0, 0x06, 0, 1, 0x05])}
 
@@ -158,7 +158,7 @@ def table_packets(functions):
 def macro_packets(events):
     """12 (prefix, wire) packets for one macro block; [] events -> empty block."""
     if not events:
-        return [(0, codec.K)] * 12
+        return [(0, codec.EMPTY)] * 12
     ev = [(0x00, 0x01)] + list(events)
     ev += [(0, 0)] * (48 - len(ev))
     out = []
@@ -170,9 +170,9 @@ def macro_packets(events):
         d[3], d[2] = e3
         d[1], d[0] = e4
         if not any(d) and e1[0] == 0:
-            out.append((0, codec.K))
+            out.append((0, codec.EMPTY))
         else:
-            out.append((e1[0], codec.encode_macro_line(d)))
+            out.append((e1[0], codec.encode(d)))
     return out
 
 

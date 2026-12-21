@@ -42,7 +42,7 @@ Button functions:
 | `mouse:left` … `mouse:forward` | a mouse button (`left right middle back forward`) |
 | `key:a`, `key:f12`, `key:rctrl` | one keyboard key |
 | `key:ctrl+c` | a chord, stored as a macro like the app's shortcuts |
-| `media:volume_up`, `media:0x192` | a consumer key: a name from `keys.py` or any usage up to `0x2FFF` |
+| `media:volume_up`, `media:0x192` | a media key, by name or HID consumer code; see [Media keys](#media-keys) |
 | `scroll:left`, `scroll:right` | horizontal scroll (the tilt defaults) |
 | `dpi:up`, `dpi:down` | step the DPI |
 | `led:cycle` | switch LED colour |
@@ -59,6 +59,35 @@ greet = ["+shift", "h", "-shift", "i"]
 [buttons]
 button6 = "macro:greet"
 ```
+
+### Media keys
+
+Use these as `media:NAME`. "Official" keys are in the Windows app's Media menu. The others are not offered by the app, but the mouse can send them.
+
+| Name | Code | Key | Official |
+|---|---|---|---|
+| `play_pause` | `0xCD` | Play/pause | yes |
+| `stop` | `0xB7` | Stop | yes |
+| `previous` | `0xB6` | Previous track | yes |
+| `next` | `0xB5` | Next track | yes |
+| `mute` | `0xE2` | Mute | yes |
+| `volume_up` | `0xE9` | Volume up | yes |
+| `volume_down` | `0xEA` | Volume down | yes |
+| `media_select` | `0x183` | Media player on Windows, Settings on GNOME | no |
+| `mail` | `0x18A` | Email | no |
+| `calculator` | `0x192` | Calculator | no |
+| `my_computer` | `0x194` | File manager / My Computer | no |
+| `browser_search` | `0x221` | Browser search | no |
+| `browser_home` | `0x223` | Browser home page | no |
+| `browser_back` | `0x224` | Browser back | no |
+| `browser_forward` | `0x225` | Browser forward | no |
+| `browser_stop` | `0x226` | Browser stop | no |
+| `browser_refresh` | `0x227` | Browser refresh | no |
+| `browser_bookmarks` | `0x22A` | Browser bookmarks | no |
+
+Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, such as `media:0x192`; those are unofficial too.
+
+Every key in the table was tested: the mouse sends the right code. What a key does, if anything, depends on the operating system and desktop. On GNOME, for example, `calculator` opens the calculator, `media_select` opens Settings, `my_computer` opens the home folder and `browser_search` opens the Activities overview. With Firefox focused, `browser_back`, `browser_forward`, `browser_refresh`, `browser_bookmarks` and `browser_home` all work, but `browser_stop` did not stop a loading page (Firefox 160 on Wayland).
 
 ## Not supported yet
 
