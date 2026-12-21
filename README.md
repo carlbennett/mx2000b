@@ -69,7 +69,17 @@ button6 = "macro:greet"
 
 Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
 
-The polling rate is a separate report 7 command whose value is the report interval in ms (1 = 1000 Hz, 2 = 500 Hz, 4 = 250 Hz; 250 was found by testing the mouse, not captured from the Windows app). The mouse then disconnects and re-enumerates with that USB bInterval, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to come back. The new device nodes need the udev rule; manual ACLs are lost.
+The polling rate is a separate report 7 command whose value is the report interval in ms:
+
+| Rate | Value | Feature report |
+| --- | --- | --- |
+| 1000 Hz | 1 | `07 3A 2B B7 BF 33 A7 B2` |
+| 500 Hz | 2 | `07 3A 33 B7 BF 33 A7 B2` |
+| 250 Hz | 4 | `07 3A 43 B7 BF 33 A7 B2` |
+
+Only the 1000 Hz command was captured from the Windows app; 500 and 250 Hz were worked out and timed on the mouse from Linux. Value 3 is accepted, but the mouse still reported every 2 ms, so the tool does not offer it.
+
+After a change, the mouse disconnects and re-enumerates with that USB bInterval, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to come back. The new device nodes need the udev rule; manual ACLs are lost.
 
 ## License
 
