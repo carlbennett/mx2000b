@@ -62,21 +62,25 @@ button6 = "macro:greet"
 
 ### Media keys
 
-Use these as `media:NAME`. "Official" keys are in the Windows app's Media menu. The others are not offered by the app, but the mouse can send them.
+Use these as `media:NAME`. "Official" keys are in the Windows app's Media menu. The others are not offered by the app, but the mouse can send them. Each group is in code order.
 
 | Name | Code | Key | Official |
 |---|---|---|---|
-| `play_pause` | `0xCD` | Play/pause | yes |
-| `stop` | `0xB7` | Stop | yes |
-| `previous` | `0xB6` | Previous track | yes |
 | `next` | `0xB5` | Next track | yes |
+| `previous` | `0xB6` | Previous track | yes |
+| `stop` | `0xB7` | Stop | yes |
+| `play_pause` | `0xCD` | Play/pause | yes |
 | `mute` | `0xE2` | Mute | yes |
 | `volume_up` | `0xE9` | Volume up | yes |
 | `volume_down` | `0xEA` | Volume down | yes |
+| `brightness_up` | `0x6F` | Screen brightness up | no |
+| `brightness_down` | `0x70` | Screen brightness down | no |
 | `media_select` | `0x183` | Media player on Windows, Settings on GNOME | no |
 | `mail` | `0x18A` | Email | no |
 | `calculator` | `0x192` | Calculator | no |
 | `my_computer` | `0x194` | File manager / My Computer | no |
+| `web_browser` | `0x196` | Open the web browser | no |
+| `lock_screen` | `0x19E` | Lock the screen | no |
 | `browser_search` | `0x221` | Browser search | no |
 | `browser_home` | `0x223` | Browser home page | no |
 | `browser_back` | `0x224` | Browser back | no |
@@ -84,17 +88,19 @@ Use these as `media:NAME`. "Official" keys are in the Windows app's Media menu. 
 | `browser_stop` | `0x226` | Browser stop | no |
 | `browser_refresh` | `0x227` | Browser refresh | no |
 | `browser_bookmarks` | `0x22A` | Browser bookmarks | no |
-| `web_browser` | `0x196` | Open the web browser | no |
-| `lock_screen` | `0x19E` | Lock the screen | no |
-| `brightness_up` | `0x6F` | Screen brightness up | no |
-| `brightness_down` | `0x70` | Screen brightness down | no |
 
-Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, such as `media:0x192`; those are unofficial too. Where to look codes up:
+Every key in the table was tested: the mouse sends the right code. What a key does, if anything, depends on the operating system and desktop. On GNOME 51 with Firefox 160 (Wayland):
+
+- `media_select` opens Settings, `calculator` the calculator, `my_computer` the home folder, `web_browser` the default browser and `browser_search` the Activities overview. `media_select` and `browser_search` do the same even with Firefox focused.
+- `browser_home`, `browser_back`, `browser_forward`, `browser_refresh` and `browser_bookmarks` work in Firefox when it is focused.
+- `browser_stop` did not stop a loading page.
+- `lock_screen` did nothing. `key:meta+l` does lock the screen.
+- `brightness_up` and `brightness_down` did nothing on a desktop PC without an adjustable backlight.
+
+Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, such as `media:0x18E`; those are unofficial too. Where to look codes up:
 
 - [HID Usage Tables 1.7](https://www.usb.org/sites/default/files/hut1_7.pdf), chapter 15, "Consumer Page (0x0C)": every code in the USB standard.
 - [hid-input.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-input.c) in the Linux kernel: the codes Linux turns into keys. The mouse can send others, but on Linux they are unlikely to do anything.
-
-Every key in the table was tested: the mouse sends the right code. What a key does, if anything, depends on the operating system and desktop. On GNOME, for example, `calculator` opens the calculator, `web_browser` opens the default browser, `media_select` opens Settings, `my_computer` opens the home folder and `browser_search` opens the Activities overview. `lock_screen` did nothing on GNOME 51; use `key:meta+l` there, which does lock the screen. `brightness_up` and `brightness_down` did nothing on a desktop PC without an adjustable backlight. GNOME handles `media_select` and `browser_search` itself, so they do the same even with Firefox focused. With Firefox focused, `browser_back`, `browser_forward`, `browser_refresh`, `browser_bookmarks` and `browser_home` all work, but `browser_stop` did not stop a loading page (Firefox 160 on Wayland).
 
 ## Not supported yet
 

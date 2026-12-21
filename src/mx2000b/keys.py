@@ -31,11 +31,12 @@ MOUSE = {"left": 0xF0, "right": 0xF1, "middle": 0xF2, "back": 0xF3, "forward": 0
 CONSUMER = {
     "next": 0xB5, "previous": 0xB6, "stop": 0xB7, "play_pause": 0xCD,
     "mute": 0xE2, "volume_up": 0xE9, "volume_down": 0xEA,
+    "brightness_up": 0x6F, "brightness_down": 0x70,
     "media_select": 0x183, "mail": 0x18A, "calculator": 0x192, "my_computer": 0x194,
+    "web_browser": 0x196, "lock_screen": 0x19E,
     "browser_search": 0x221, "browser_home": 0x223, "browser_back": 0x224,
     "browser_forward": 0x225, "browser_stop": 0x226, "browser_refresh": 0x227,
     "browser_bookmarks": 0x22A,
-    "brightness_up": 0x6F, "brightness_down": 0x70, "web_browser": 0x196, "lock_screen": 0x19E,
 }
 
 
