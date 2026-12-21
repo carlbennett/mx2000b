@@ -87,7 +87,7 @@ Use these as `media:NAME`. "Official" keys are in the Windows app's Media menu. 
 
 Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, such as `media:0x192`; those are unofficial too.
 
-Every key in the table was tested: the mouse sends the right code. What a key does, if anything, depends on the operating system and desktop. On GNOME, for example, `calculator` opens the calculator, `media_select` opens Settings, `my_computer` opens the home folder and `browser_search` opens the Activities overview. With Firefox focused, `browser_back`, `browser_forward`, `browser_refresh`, `browser_bookmarks` and `browser_home` all work, but `browser_stop` did not stop a loading page (Firefox 160 on Wayland).
+Every key in the table was tested: the mouse sends the right code. What a key does, if anything, depends on the operating system and desktop. On GNOME, for example, `calculator` opens the calculator, `media_select` opens Settings, `my_computer` opens the home folder and `browser_search` opens the Activities overview. GNOME handles `media_select` and `browser_search` itself, so they do the same even with Firefox focused. With Firefox focused, `browser_back`, `browser_forward`, `browser_refresh`, `browser_bookmarks` and `browser_home` all work, but `browser_stop` did not stop a loading page (Firefox 160 on Wayland).
 
 ## Not supported yet
 
