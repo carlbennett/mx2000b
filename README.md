@@ -109,6 +109,8 @@ Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, suc
 
 ## Protocol
 
+[PROTOCOL.md](PROTOCOL.md) documents the whole protocol: scrambling, every known command, the button table, macros and example packets. In short:
+
 Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
 
 The polling rate is a separate report 7 command whose value is the report interval in ms:
