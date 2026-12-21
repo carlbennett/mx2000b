@@ -244,7 +244,7 @@ Packets 1 to 4 and 13 are the same in every capture. The polling rate is not par
 
 ## Reading back
 
-**Add `0x80` to a command to read that setting instead of writing it.** The vendor's software never does this. The clue was an unused function in its `HIDApi.dll`, which sends command `8F` and then reads an answer. Every read command in the two tables below was tested on the mouse.
+**Add `0x80` to a command to read that setting instead of writing it.** The vendor's software never does this. The clue was an unused function in its `HIDApi.dll`, which sends command `8F` and then reads an answer. Every read command in the two tables below was tested on the mouse. `mx2000b read` uses all of them except `82` and `83`.
 
 ### Settings
 

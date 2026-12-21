@@ -2,7 +2,7 @@
 
 Configure a Perixx MX-2000B gaming mouse (Holtek USB `04d9:a067`) on Linux: buttons, macros, media keys, LED colour, brightness and pulsing, DPI, X and Y sensitivity and polling rate.
 
-The kernel's `hid-holtek-mouse` driver already handles the mouse as an input device. This tool only does what the Windows configuration app did. It writes the same 209 packets as the app's Apply button, byte for byte (see `tests/`).
+The kernel's `hid-holtek-mouse` driver already handles the mouse as an input device. This tool replaces the Windows configuration app. It writes the same 209 packets as the app's Apply button, byte for byte (see `tests/`), and it can also read the settings back from the mouse, which the app cannot.
 
 ## Install
 
@@ -12,7 +12,7 @@ sudo cp udev/70-mx2000b.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
 ```
 
-The udev rule lets the logged-in user write to the mouse's hidraw nodes. Without it, run the tool as root.
+The udev rule lets the logged-in user read and write the mouse's hidraw nodes. Without it, run the tool as root.
 
 ## Use
 
@@ -20,6 +20,8 @@ The udev rule lets the logged-in user write to the mouse's hidraw nodes. Without
 mx2000b find                     # show the mouse's hidraw nodes
 mx2000b apply examples/carl.toml # write a whole configuration
 mx2000b apply -n my.toml         # print the writes instead of sending them
+mx2000b read                     # show what is stored in the mouse, as TOML
+mx2000b read my.toml             # list what differs between the mouse and a file
 mx2000b color ff8000             # LED colour only
 mx2000b brightness middle        # off, low, middle, high
 mx2000b pulse slow               # steady, slow, middle, fast
@@ -28,6 +30,8 @@ mx2000b polling 1000             # 125, 250, 500 or 1000; the mouse reconnects
 ```
 
 Settings are stored in the mouse and survive unplugging. `apply` rewrites everything: anything the file leaves out goes back to the app's defaults.
+
+`read` changes nothing in the mouse and takes a few seconds. Its output is a valid configuration, so `mx2000b read > my.toml` makes a backup. The mouse does not store macro names, so each macro is named after its button. Anything the tool does not recognise is printed as a comment. With a file, the exit status is 1 if anything differs.
 
 ## Configuration
 
@@ -111,16 +115,13 @@ Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, suc
 - [HID Usage Tables 1.7](https://www.usb.org/sites/default/files/hut1_7.pdf), chapter 15, "Consumer Page (0x0C)": every code in the USB standard.
 - [hid-input.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-input.c) in the Linux kernel: the codes Linux turns into keys. The mouse can send others, but on Linux they are unlikely to do anything.
 
-## Not supported yet
-
-- Delays inside macros (the app's Insert Delay format was never recorded).
-- Reading the configuration back from the mouse.
-
 ## Protocol
 
 [PROTOCOL.md](PROTOCOL.md) documents the whole protocol: scrambling, every known command, the button table, macros and example packets. In short:
 
 Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, sensitivity, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
+
+Adding `0x80` to a command reads that setting instead. Settings come back as feature report 7, the button table and macros as input reports on interface 2; see [Reading back](PROTOCOL.md#reading-back).
 
 The polling rate is not part of an Apply. After a change, the mouse disconnects and comes back at the new rate, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to return. The new device nodes need the udev rule; manual ACLs are lost. 125 Hz works, but the vendor's Windows app does not offer it.
 

@@ -7,7 +7,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
-from mx2000b import cli, codec, config, protocol  # noqa: E402
+from mx2000b import cli, codec, config, protocol, readback  # noqa: E402
 
 APP_DEFAULTS = """
 polling = 500
@@ -92,6 +92,61 @@ class Golden(unittest.TestCase):
         for name, (fwd, macros) in CASES.items():
             with self.subTest(name):
                 self.check(load_text(APP_DEFAULTS.format(forward=fwd, macros=macros)), name)
+
+
+class Readback(unittest.TestCase):
+    """The mouse returns the table and macros exactly as written, so an Apply stands in for it."""
+
+    def read(self, cfg):
+        seq = [p for _, p in protocol.apply_sequence(cfg)] + [protocol.cmd_polling(cfg.polling)[1]]
+        plain = [codec.decode(p[1:])[::-1] for p in seq]
+        settings = {d[0]: d[1:] + b"\0" for i, d in enumerate(plain) if i in (2, 205, 206, 207, 208, 209)}
+        self.assertEqual(set(settings), set(protocol.READ_SETTINGS))
+        return readback.parse(settings, seq[4:12], seq[13:205])
+
+    def check(self, cfg):
+        got = self.read(cfg)
+        self.assertEqual(readback.differences(got, cfg), [])
+        again = load_text(readback.to_toml(got))
+        self.assertEqual(protocol.apply_sequence(again), protocol.apply_sequence(cfg))
+        self.assertEqual(again.polling, cfg.polling)
+
+    def test_roundtrip(self):
+        self.check(config.load(os.path.join(HERE, "..", "examples", "carl.toml")))
+        self.check(load_text(""))
+        for name, (fwd, macros) in CASES.items():
+            with self.subTest(name):
+                self.check(load_text(APP_DEFAULTS.format(forward=fwd, macros=macros)))
+        for hz in protocol.POLLING:
+            self.check(load_text(f"polling = {hz}\n[sensitivity]\nx = 3\ny = 8"))
+        for steps in (["a", "wait:500", "+b", "wait:50", "-b"], ["+a", "+a", "-a"], ["0x99", "mouse_left"], [],
+                      ["ctrl+c", "wait:6350"], ["a"] * 23 + ["+b"]):
+            with self.subTest(steps):
+                self.check(load_text(f"[macros]\nm = {steps}\n[buttons]\nbutton6 = 'macro:m'".replace("'", '"')))
+        for spec in ("disabled", "key:0x99", "media:0x18E", "media:0x0", "key:a+b+c", "mouse:middle"):
+            with self.subTest(spec):
+                self.check(load_text(f'[buttons]\nleft = "{spec}"'))
+
+    def test_differences(self):
+        a, b = load_text(""), load_text('dpi = 500\n[led]\ncolor = "ff0000"\n[buttons]\nback = "key:a"')
+        self.assertEqual(readback.differences(self.read(a), b), [
+            "dpi: mouse 2000, file 500", "led color: mouse 0000fe, file ff0000", "back: mouse mouse:back, file key:a"])
+
+    def test_unknown_values_are_comments(self):
+        cfg = load_text("")
+        cfg.dpi, cfg.buttons[0] = "unknown (9)", protocol.Function(0x99, 1, 2, 3)
+        text = readback.to_toml(cfg)
+        self.assertIn('# dpi = "unknown (9)"', text)
+        self.assertIn('# left = "unknown (99 01 03 02)"', text)
+        load_text(text)
+
+    def test_read_requests(self):
+        # Packets that worked on the mouse; untested commands are refused.
+        for cmd, wire in ((0x09, "073a23b3ff33a7b2"), (0x04, "073a2db3d733a7b2"), (0x05, "076a2bb3df33a7b2")):
+            self.assertEqual(protocol.read_request(cmd)[1].hex(), wire)
+        for cmd in (0x0F, 0x8F, 0x07):
+            with self.assertRaises(ValueError):
+                protocol.read_request(cmd)
 
 
 class Codec(unittest.TestCase):

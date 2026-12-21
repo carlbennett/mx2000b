@@ -85,6 +85,20 @@ SETUP = {1: bytes([0, 0, 0, 0, 0, 1, 0x03]),
          13: bytes([0, 0, 0, 0x06, 0, 1, 0x05])}
 
 
+READ_SETTINGS = (0x01, 0x09, 0x0A, 0x0B, 0x0C, 0x12)  # polling, DPI, colour, pulsing, brightness, sensitivity
+
+
+def read_request(cmd):
+    """Command | 0x80 reads instead of writing. Limited to the commands tested on the mouse."""
+    if cmd in READ_SETTINGS:
+        d = bytes(7)
+    elif cmd in (0x04, 0x05):  # same size fields as for writing
+        d = SETUP[4 if cmd == 0x04 else 13]
+    else:
+        raise ValueError(f"reading command {cmd:#04x} is not supported")
+    return feature(d[:6] + bytes([cmd | 0x80]))
+
+
 @dataclass
 class Function:
     """One button record: (type, code, lo, hi) plus macro events if type is 0x53."""

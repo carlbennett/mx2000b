@@ -2,13 +2,20 @@
 import fcntl
 import glob
 import os
+import select
 import time
+
+from . import codec, protocol
 
 HID_ID = "0003:000004D9:0000A067"
 
 
 def _hidiocsfeature(n):
     return (3 << 30) | (n << 16) | (ord("H") << 8) | 0x06
+
+
+def _hidiocgfeature(n):
+    return (3 << 30) | (n << 16) | (ord("H") << 8) | 0x07
 
 
 def find_nodes():
@@ -54,6 +61,34 @@ class Mouse:
         for kind, payload in seq:
             self.write(kind, payload)
             time.sleep(delay)
+
+    def read_setting(self, cmd):
+        """Value of a settings command: 7 plain bytes, first value first."""
+        self.send([protocol.read_request(cmd)])
+        buf = bytearray(8)
+        buf[0] = 7
+        fcntl.ioctl(self.cfg, _hidiocgfeature(len(buf)), buf)
+        return codec.decode(bytes(buf[1:]))[::-1]
+
+    def read_block(self, cmd, count, timeout=1.0):
+        """Ask for the button table (04) or the macros (05): ``count`` 8-byte reports."""
+        while select.select([self.data], [], [], 0)[0]:
+            os.read(self.data, 64)  # drop anything left over
+        self.write(*protocol.read_request(cmd))
+        out = []
+        while len(out) < count:
+            if not select.select([self.data], [], [], timeout)[0]:
+                raise SystemExit(f"the mouse stopped answering after {len(out)} of {count} packets; try again")
+            r = os.read(self.data, 64)
+            if len(r) != 8:
+                raise SystemExit(f"unexpected {len(r)}-byte packet from the mouse")
+            out.append(r)
+        return out
+
+    def read_all(self):
+        """(settings, table, macros) for readback.parse. Writes no setting."""
+        return ({c: self.read_setting(c) for c in protocol.READ_SETTINGS},
+                self.read_block(0x04, 8), self.read_block(0x05, 192))
 
 
 def polling_hz():

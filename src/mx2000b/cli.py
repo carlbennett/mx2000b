@@ -3,7 +3,7 @@ import argparse
 import sys
 import time
 
-from . import config, device, protocol
+from . import config, device, protocol, readback
 
 
 def seq_lines(seq):
@@ -64,6 +64,8 @@ def main(argv=None):
     pr.add_argument("hz", type=int, choices=sorted(protocol.POLLING))
     d = sub.add_parser("dpi", help="set the DPI only (the DPI buttons still step from here)")
     d.add_argument("dpi", type=int, choices=protocol.DPI_LEVELS)
+    r = sub.add_parser("read", help="show what is stored in the mouse, as a TOML configuration")
+    r.add_argument("config", nargs="?", help="compare with this TOML file instead (exit status 1 if different)")
     sub.add_parser("find", help="show the mouse's hidraw nodes and polling rate")
     args = ap.parse_args(argv)
 
@@ -74,6 +76,21 @@ def main(argv=None):
         for k in sorted(n):
             print(f"interface {k}: {n[k]}")
         print(f"polling: {device.polling_hz()} Hz")
+        return
+    if args.cmd == "read":
+        want = config.load(args.config) if args.config else None
+        m = device.Mouse()
+        try:
+            got = readback.parse(*m.read_all())
+        finally:
+            m.close()
+        if want is None:
+            print(readback.to_toml(got), end="")
+            return
+        diff = readback.differences(got, want)
+        print("\n".join(diff) if diff else f"The mouse matches {args.config}.")
+        if diff:
+            raise SystemExit(1)
         return
     if args.cmd == "apply":
         cfg = config.load(args.config)
