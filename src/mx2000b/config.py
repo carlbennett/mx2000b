@@ -24,17 +24,21 @@ def load(path):
         doc = tomllib.load(f)
     led = doc.get("led", {})
     macros = doc.get("macros", {})
+    sens = doc.get("sensitivity", {})
+    if not isinstance(sens, dict) or set(sens) - {"x", "y"}:
+        raise ValueError("[sensitivity] takes only x and y")
     buttons = dict(DEFAULT_BUTTONS)
     for name, spec in doc.get("buttons", {}).items():
         if name not in RECORDS:
             raise ValueError(f"unknown button {name!r}; buttons: {', '.join(RECORDS)}")
         buttons[name] = spec
-    unknown = set(doc) - {"polling", "dpi", "led", "buttons", "macros"}
+    unknown = set(doc) - {"polling", "dpi", "sensitivity", "led", "buttons", "macros"}
     if unknown:
         raise ValueError(f"unknown settings: {', '.join(sorted(unknown))}")
     return Config(
         polling=int(doc.get("polling", 500)),
         dpi=int(doc.get("dpi", 2000)),
+        sensitivity=(sens.get("x", 10), sens.get("y", 10)),
         color=parse_color(led.get("color", "0000fe")),
         brightness=led.get("brightness", "high"),
         pulse=led.get("pulse", "steady"),

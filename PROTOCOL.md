@@ -101,7 +101,7 @@ Sent as feature report 7 on interface 1. `d6` is the command. Each one can be se
 
 ### Sensitivity
 
-10 is the vendor's default and full speed; lower is slower. The vendor's software limits both values to 1 to 10, and sends the same value twice unless separate X and Y sensitivity is turned on. Tested on the mouse with Y at 2 and X at 10: only up and down got slower. This tool always sends 10 and 10.
+10 is the vendor's default and full speed; lower is slower. The vendor's software only allows values from 1 to 10, and sends the same value twice unless separate X and Y sensitivity is turned on. Tested on the mouse with Y at 2 and X at 10: only up and down got slower. In this tool it is the `[sensitivity]` section of the configuration file.
 
 ### Polling rate
 

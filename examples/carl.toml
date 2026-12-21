@@ -2,6 +2,10 @@
 polling = 500
 dpi = 2000
 
+[sensitivity]
+x = 10                # left and right, 1 (slowest) to 10 (full speed)
+y = 10                # up and down
+
 [led]
 color = "0000fe"      # RRGGBB, 00-ff per channel
 brightness = "high"   # off, low, middle, high

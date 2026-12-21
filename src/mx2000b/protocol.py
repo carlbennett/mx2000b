@@ -2,9 +2,11 @@
 
 An Apply is 209 writes, in the order the Windows app sends them:
 
-  1-4    report 7: fixed setup commands
+  1-2    report 7: fixed setup commands (meaning unknown)
+  3      report 7: sensitivity
+  4      report 7: start of the button table (64 bytes)
   5-12   input2: button table, 8 packets x 2 records of (type, code, lo, hi)
-  13     report 7: fixed setup command
+  13     report 7: start of the macros (1536 bytes)
   14-205 input2: 16 macro blocks of 12 packets
   206    report 7: LED colour
   207    report 7: LED pulsing
@@ -26,6 +28,7 @@ from .keys import MOUSE, consumer_code, key_code
 
 DPI_LEVELS = (500, 1000, 1500, 2000, 3000, 4000, 5000)
 POLLING = {1000: 1, 500: 2, 250: 4, 125: 8}  # value = report interval in ms (= USB bInterval)
+SENSITIVITY = range(1, 11)  # per axis; 10 = full speed, the app's default
 LEVELS = {"brightness": ("off", "low", "middle", "high"),
           "pulse": ("steady", "slow", "middle", "fast")}
 
@@ -54,6 +57,13 @@ def cmd_dpi(dpi):
     return feature(bytes([0, 0, 0, 0, 0, DPI_LEVELS.index(dpi) + 1, 0x09]))
 
 
+def cmd_sensitivity(x, y):
+    for v in (x, y):
+        if type(v) is not int or v not in SENSITIVITY:
+            raise ValueError("sensitivity x and y must be whole numbers from 1 to 10")
+    return feature(bytes([0, 0, 0, 0, x, y, 0x12]))
+
+
 def cmd_color(rgb):
     r, g, b = rgb
     return feature(bytes([0, 0, 0, b, r, g, 0x0A]))
@@ -69,7 +79,6 @@ def cmd_level(kind, name):
 
 SETUP = {1: bytes([0, 0, 0, 0, 0, 1, 0x03]),
          2: bytes([0, 0, 0, 0, 0, 1, 0x02]),
-         3: bytes([0, 0, 0, 0, 0x0A, 0x0A, 0x12]),
          4: bytes([0, 0, 0, 0, 0x40, 1, 0x04]),
          13: bytes([0, 0, 0, 0x06, 0, 1, 0x05])}
 
@@ -180,6 +189,7 @@ def macro_packets(events):
 class Config:
     polling: int = 500
     dpi: int = 2000
+    sensitivity: tuple = (10, 10)  # x, y
     color: tuple = (0, 0, 0xFE)
     brightness: str = "high"
     pulse: str = "steady"
@@ -187,7 +197,7 @@ class Config:
 
 
 def apply_sequence(cfg):
-    seq = [feature(SETUP[i]) for i in (1, 2, 3, 4)]
+    seq = [feature(SETUP[1]), feature(SETUP[2]), cmd_sensitivity(*cfg.sensitivity), feature(SETUP[4])]
     seq += [("output", bytes([pfx]) + w) for pfx, w in table_packets(cfg.buttons)]
     seq.append(feature(SETUP[13]))
     for rec in range(16):

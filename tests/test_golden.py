@@ -109,6 +109,19 @@ class Codec(unittest.TestCase):
         with self.assertRaises(ValueError):
             protocol.cmd_polling(333)
 
+    def test_sensitivity(self):
+        # Y = 2, X = 10: these bytes slowed only up/down on the mouse.
+        tested = ("feature", bytes.fromhex("073a34b04733a702"))
+        normal = protocol.apply_sequence(load_text(""))
+        slow_y = protocol.apply_sequence(load_text("[sensitivity]\ny = 2"))
+        self.assertEqual(slow_y[2], tested)
+        self.assertEqual([i for i, (p, q) in enumerate(zip(normal, slow_y), 1) if p != q], [3])
+        for bad in ("x = 0", "y = 11", "x = 2.5", "x = true", 'y = "5"', "z = 3"):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                protocol.apply_sequence(load_text("[sensitivity]\n" + bad))
+        with self.assertRaises(ValueError):
+            load_text("sensitivity = 5")
+
     def test_app_colours(self):
         for rgb, wire in COLOURS.items():
             with self.subTest(rgb):

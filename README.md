@@ -1,6 +1,6 @@
 # mx2000b
 
-Configure a Perixx MX-2000B gaming mouse (Holtek USB `04d9:a067`) on Linux: buttons, macros, media keys, LED colour, brightness and pulsing, DPI and polling rate.
+Configure a Perixx MX-2000B gaming mouse (Holtek USB `04d9:a067`) on Linux: buttons, macros, media keys, LED colour, brightness and pulsing, DPI, X and Y sensitivity and polling rate.
 
 The kernel's `hid-holtek-mouse` driver already handles the mouse as an input device. This tool only does what the Windows configuration app did. It writes the same 209 packets as the app's Apply button, byte for byte (see `tests/`).
 
@@ -31,7 +31,15 @@ Settings are stored in the mouse and survive unplugging. `apply` rewrites everyt
 
 ## Configuration
 
-See `examples/carl.toml`. Top level: `polling` (125, 250, 500 or 1000), `dpi`, `[led]`, `[buttons]`, `[macros]`.
+See `examples/carl.toml`. Top level: `polling` (125, 250, 500 or 1000), `dpi`, `[sensitivity]`, `[led]`, `[buttons]`, `[macros]`.
+
+`[sensitivity]` slows the pointer separately for each axis, from 1 (slowest) to 10 (full speed, the default):
+
+```toml
+[sensitivity]
+x = 10   # left and right
+y = 8    # up and down
+```
 
 Buttons: `left right middle forward back tilt_left tilt_right dpi_up dpi_down button6 button8`. The Windows app numbers them 1 left, 2 tilt_left, 3 middle, 4 forward, 5 back, 6 button6, 7 right, 8 button8, 9 tilt_right, 10 dpi_up, 11 dpi_down.
 
@@ -111,7 +119,7 @@ Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, suc
 
 [PROTOCOL.md](PROTOCOL.md) documents the whole protocol: scrambling, every known command, the button table, macros and example packets. In short:
 
-Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
+Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, sensitivity, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
 
 The polling rate is not part of an Apply. After a change, the mouse disconnects and comes back at the new rate, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to return. The new device nodes need the udev rule; manual ACLs are lost. 125 Hz works, but the vendor's Windows app does not offer it.
 
