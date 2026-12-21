@@ -39,6 +39,7 @@ RECORDS = {"left": 0, "right": 1, "middle": 2, "forward": 3, "back": 4,
            "tilt_left": 5, "tilt_right": 6, "dpi_up": 7, "dpi_down": 8,
            "button8": 9, "button6": 10}
 MACRO_EVENTS_MAX = 12 * 4 - 1  # 12 lines x 4 events, minus the header
+DELAY_STEP = 50  # ms
 
 
 def feature(digits):
@@ -95,10 +96,19 @@ class Function:
 
 def parse_events(tokens):
     """Macro tokens -> [(flag, code)]. "+x" press, "-x" release, "x" tap,
-    "ctrl+c" chord tap (modifiers held around the last key)."""
+    "ctrl+c" chord tap (modifiers held around the last key), "wait:MS" time from
+    the event before it to the next one (low 7 bits of that event's flag)."""
     ev = []
     for t in tokens:
         t = t.strip()
+        if t.startswith("wait:"):
+            ms = int(t[5:]) if t[5:].isdecimal() else 0
+            if ms % DELAY_STEP or not 1 <= ms // DELAY_STEP <= 0x7F:
+                raise ValueError(f"{t!r}: a wait is {DELAY_STEP} to {0x7F * DELAY_STEP} ms in steps of {DELAY_STEP}")
+            if not ev or ev[-1][0] & 0x7F:
+                raise ValueError(f"{t!r}: a wait must follow a key or mouse button step")
+            ev[-1] = (ev[-1][0] | ms // DELAY_STEP, ev[-1][1])
+            continue
         if t.startswith("+") and len(t) > 1:
             ev.append((0x00, key_code(t[1:])))
         elif t.startswith("-") and len(t) > 1:

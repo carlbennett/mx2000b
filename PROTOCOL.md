@@ -41,7 +41,19 @@ Every packet to the mouse is 8 bytes: one plain byte, then 7 scrambled bytes.
 | Settings command | Interface 1, feature report 7 | `07`, the report ID | 7 scrambled digits |
 | Button table or macro line | Interface 2, output report | A plain data byte, called `p` below | 7 scrambled digits |
 
-The 7 bytes are called digits `d0` to `d6` before scrambling. The vendor's software and this tool leave about 15 ms between packets.
+The 7 bytes are called digits `d0` to `d6` before scrambling. The vendor's code pauses 20 ms after a setting and 10 ms after a button table or macro packet, which came out as about 15 ms in the captures. This tool waits 15 ms after every packet.
+
+### Plain order
+
+The digits are numbered in the order the scrambling uses them, which is backwards. Read as the first byte, then `d6` down to `d0`, every packet is in its natural order:
+
+| Kind | First byte, `d6`, `d5`, `d4`, `d3`, `d2`, `d1`, `d0` |
+|---|---|
+| Settings command | `07`, command, value 1, value 2, value 3, and so on |
+| Button table | `type`, `code`, `hi`, `lo` of one record, then the same for the next |
+| Macro | Flag and code of 4 events, one after another |
+
+For example, the Ctrl+A macro is `00 01`, `00 E0`, `00 04`, `80 04`, `80 E0`: the header, Ctrl down, A down, A up, Ctrl up.
 
 ## Scrambling
 
@@ -150,12 +162,17 @@ What a record can do:
 | `00` | Key code | 0 | 0 | One keyboard key (HID keyboard code, such as `04` for A) |
 | `00` | `F0` to `F4` | 0 | 0 | Mouse button: left, right, middle, back, forward |
 | `04` | `00` | Low byte | High byte | Media key (HID consumer code, `0x0` to `0x2FFF`) |
-| `04` | `00` | `F3` or `F4` | 0 | Scroll left or right |
+| `04` | `00` | `F3` or `F4` | 0 | Scroll left or right, only with the vendor's software running |
+| `04` | `00` | `F6` | 0 | Switch profile, only with the vendor's software running (not tested) |
 | `53` | `00` | Length | Record number | Macro; length is 2 + 2 × events |
 | `71` | `01` or `02` | 0 | 0 | DPI up or down |
 | `72` | `01` | 0 | 0 | Next LED colour |
 
-The vendor's software only uses media codes up to `0xFF`. The README lists [the named media keys](README.md#media-keys) and what they did when tested.
+For `F3`, `F4` and `F6` the mouse only sends that number as a media key, and the vendor's software does the rest. Linux has no use for `F3` and `F4`, so tilt scrolling does nothing there.
+
+The vendor's software can also write type `00` with code `F8` or `F9`. When tested, the mouse sent only empty reports for both.
+
+The vendor's software only uses real media codes up to `0xFF`. The README lists [the named media keys](README.md#media-keys) and what they did when tested.
 
 ## Macros
 
@@ -170,11 +187,11 @@ A packet holds 4 events in time order. Each event is a flag and a code:
 | 3 | `d3` | `d2` |
 | 4 | `d1` | `d0` |
 
-- **Flag:** `00` is press, `80` is release.
+- **Flag:** `00` is press, `80` is release. The low 7 bits are the delay after the event, in steps of 50 ms (up to `7F`, 6.35 seconds). 0 gives the normal 50 ms.
 - **Code:** a HID keyboard code (modifiers are `E0` to `E7`), or `F0` to `F4` for a mouse button.
 - **Header:** the first event of the first packet is always `00 01`. It leaves room for 47 real events.
 
-The mouse plays one event every 50 ms. Its keyboard holds at most 6 keys at once; with more than that, some releases are lost and a key can stick.
+Without delays, the mouse plays one event every 50 ms. A delay replaces that gap: flags `0A`, `94`, `00` and `80` were timed on the mouse at 504, 1000 and 50 ms between events. The vendor's Insert Delay button adds 50 ms to the last recorded event. The mouse's keyboard holds at most 6 keys at once; with more than that, some releases are lost and a key can stick.
 
 Ctrl+A, as the vendor's software writes it, is press Ctrl, press A, release A, release Ctrl:
 
@@ -203,7 +220,9 @@ The vendor's Apply button sends 209 packets in this order. Values shown are digi
 | 208 | Interface 1 | LED brightness |
 | 209 | Interface 1 | DPI |
 
-Packets 4 and 13 give the number of bytes that follow, as a 16-bit number with the low byte in `d4` and the high byte in `d3`: `0x0040` (64) for the button table and `0x0600` (1536) for the macros. These meanings come from the vendor's code. In a test without packet 4, the mouse ignored the new button table. Leaving out packet 13 and using other sizes have not been tried.
+Packets 4 and 13 give the number of bytes that follow, as a 16-bit number with the low byte in `d4` and the high byte in `d3`, and the first byte of each packet counted: `0x0040` (64) for the button table and `0x0600` (1536) for the macros. These meanings come from the vendor's code. In a test without packet 4, the mouse ignored the new button table. Other sizes have not been tried.
+
+**Do not leave out packet 13.** This was deliberately not tested: the macro data might carry on past the button table into unknown memory, which a normal Apply might not repair.
 
 Packets 1 to 4 and 13 are the same in every capture. The polling rate is not part of an Apply; it is sent on its own.
 
@@ -245,8 +264,7 @@ Button table and macro packets, with the plain byte `p` first:
 
 ## Unknowns
 
-- What commands `03` and `02` do. The vendor's software sends them as a pair, both with `d5` = 1, before most saves, even one that only changes the DPI. The settings commands above work without them, and so do new buttons and macros in an otherwise full Apply. Whether those changes also survive losing power has not been tested.
+- What commands `03` and `02` do. The vendor's software sends them as a pair, both with `d5` = 1, before most saves, even one that only changes the DPI. The settings commands above work without them, and so do new buttons and macros in an otherwise full Apply. Whether those changes also survive losing power has not been tested. One clue: the vendor's software also has code that compares two data dumps from the mouse and then sends `02` with `d5` = 1 if they match and 0 if not.
 - What `d5` = 1 means in commands `04` and `05`.
-- Delays inside macros. The vendor's software can record them, but that was never captured.
 - Whether any command reads the settings back. The vendor's software has code to receive data blocks from the mouse, one the size of the button table, but nothing was found that turns it on.
 - Other commands. Only the ones the vendor's software was seen sending, plus the extra polling values, have been tried.

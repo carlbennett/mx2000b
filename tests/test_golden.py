@@ -122,6 +122,18 @@ class Codec(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_text("sensitivity = 5")
 
+    def test_macro_waits(self):
+        # This macro was timed on the mouse: 504, 1000 and 50 ms between its events.
+        ev = protocol.parse_events(["+shift", "wait:500", "-shift", "wait:1000", "ctrl"])
+        self.assertEqual(ev, [(0x0A, 0xE1), (0x94, 0xE1), (0x00, 0xE0), (0x80, 0xE0)])
+        self.assertEqual(protocol.parse_events(["a", "wait:6350"])[-1], (0xFF, 0x04))
+        prefix, wire = protocol.macro_packets(ev)[0]
+        self.assertEqual((prefix, bytes(codec.decode(wire)).hex()), (0, "e000e194e10a01"))
+        for bad in (["wait:500"], ["a", "wait:0"], ["a", "wait:75"], ["a", "wait:6400"], ["a", "wait:x"],
+                    ["a", "wait:-50"], ["a", "wait:100", "wait:100"]):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                protocol.parse_events(bad)
+
     def test_app_colours(self):
         for rgb, wire in COLOURS.items():
             with self.subTest(rgb):

@@ -51,18 +51,19 @@ Button functions:
 | `key:a`, `key:f12`, `key:rctrl` | one keyboard key |
 | `key:ctrl+c` | a chord, stored as a macro like the app's shortcuts |
 | `media:volume_up`, `media:0x192` | a media key, by name or HID consumer code; see [Media keys](#media-keys) |
-| `scroll:left`, `scroll:right` | horizontal scroll (the tilt defaults) |
+| `scroll:left`, `scroll:right` | horizontal scroll (the tilt defaults), only with the vendor's Windows app running; does nothing on Linux |
 | `dpi:up`, `dpi:down` | step the DPI |
 | `led:cycle` | switch LED colour |
 | `double_click` | two left clicks |
 | `macro:NAME` | a macro from `[macros]` |
 | `disabled` | nothing |
 
-Macros are lists of steps: `"a"` taps a key, `"ctrl+a"` taps a chord, `"+shift"` presses and `"-shift"` releases. Mouse buttons are `mouse_left` … `mouse_forward`. The mouse plays one event every 50 ms, holds at most 47 events, and as a 6-key-rollover keyboard it loses releases when more than 6 keys are held at once.
+Macros are lists of steps: `"a"` taps a key, `"ctrl+a"` taps a chord, `"+shift"` presses and `"-shift"` releases. Mouse buttons are `mouse_left` … `mouse_forward`. The mouse plays one event every 50 ms. `"wait:500"` makes the gap after the step before it 500 ms instead; it can be 50 to 6350, in steps of 50, and does not count as an event. A macro holds at most 47 events, and as a 6-key-rollover keyboard the mouse loses releases when more than 6 keys are held at once.
 
 ```toml
 [macros]
 greet = ["+shift", "h", "-shift", "i"]
+slow = ["a", "wait:500", "b", "wait:1000", "+c", "wait:2000", "-c"]   # holds c for 2 seconds
 
 [buttons]
 button6 = "macro:greet"
