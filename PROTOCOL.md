@@ -121,9 +121,9 @@ Sent as feature report 7 on interface 1. `d6` is the command. Each one can be se
 |---|---|
 | 1 | Normal |
 | 0 | Sensor off: no movement and no DPI buttons, but clicks still work |
-| 2 | The mouse reports nothing |
+| 2 | No movement. drakonia-linux saw no reports at all; lindwurm says clicks and the wheel still work |
 
-Tested by drakonia-linux on a Sharkoon Drakonia, not on the MX-2000B. Sending mode 1 brings the mouse back to normal, and every Apply does that.
+Tested by drakonia-linux and lindwurm on Sharkoon Drakonia mice. Only mode 1 was sent to the MX-2000B. Sending mode 1 brings the mouse back to normal, and every Apply does that.
 
 ### Sensitivity
 
