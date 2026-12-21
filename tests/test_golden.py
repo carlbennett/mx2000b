@@ -156,6 +156,16 @@ class Codec(unittest.TestCase):
                 wire = bytes.fromhex(line.split(None, 3)[3].replace(" ", ""))
                 self.assertEqual(codec.encode(codec.decode(wire)), wire)
 
+    def test_key(self):
+        # Results of the vendor's own Encode (HIDApi.dll, run in an emulator) with a non-zero key.
+        key, digits = bytes.fromhex("0123456789abcdef"), bytes([0, 0, 0, 0xFE, 0, 0, 0x0A])
+        wire = codec.encode(digits, key)
+        self.assertEqual(wire.hex(), "a3665f24fe0cd5")
+        self.assertEqual(codec.decode(wire, key), digits)
+        self.assertEqual(codec.encode(digits, bytes([0xFF]) + bytes(7)), codec.encode(digits))  # byte 0 is unused
+        with self.assertRaises(ValueError):
+            codec.encode(digits, bytes(7))
+
     def test_polling_values(self):
         for hz, ms in ((1000, 1), (500, 2), (250, 4), (125, 8)):
             kind, payload = protocol.cmd_polling(hz)

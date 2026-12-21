@@ -35,7 +35,11 @@ def find_nodes():
 
 
 class Mouse:
-    def __init__(self):
+    def __init__(self, key=codec.NO_KEY):
+        """``key``: the mouse's scrambling key; only needed if some software changed it.
+        This class never changes it. With the wrong key the mouse gets garbage commands."""
+        codec.xor_key(bytes(7), key)  # reject a bad length before anything is sent
+        self.key = key
         n = find_nodes()
         if 1 not in n or 2 not in n:
             raise SystemExit("MX-2000B (04d9:a067) not found")
@@ -51,6 +55,7 @@ class Mouse:
         os.close(self.data)
 
     def write(self, kind, payload):
+        payload = payload[:1] + codec.xor_key(payload[1:], self.key)
         if kind == "feature":
             buf = bytearray(payload)
             fcntl.ioctl(self.cfg, _hidiocsfeature(len(buf)), buf)
@@ -68,7 +73,7 @@ class Mouse:
         buf = bytearray(8)
         buf[0] = 7
         fcntl.ioctl(self.cfg, _hidiocgfeature(len(buf)), buf)
-        return codec.decode(bytes(buf[1:]))[::-1]
+        return codec.decode(bytes(buf[1:]), self.key)[::-1]
 
     def read_block(self, cmd, count, timeout=1.0):
         """Ask for the button table (04) or the macros (05): ``count`` 8-byte reports."""
@@ -82,7 +87,7 @@ class Mouse:
             r = os.read(self.data, 64)
             if len(r) != 8:
                 raise SystemExit(f"unexpected {len(r)}-byte packet from the mouse")
-            out.append(r)
+            out.append(r[:1] + codec.xor_key(r[1:], self.key))
         return out
 
     def read_all(self):

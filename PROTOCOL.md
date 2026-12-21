@@ -87,9 +87,24 @@ void decode(const unsigned char in[7], unsigned char d[7])
 }
 ```
 
-The offsets are the text `oNgtEng` from the vendor's `HIDApi.dll`, with the two hex digits of each byte swapped (`o` is `6F`, which gives `F6`), listed here from last to first. The vendor's code also XORs with zeros, which changes nothing. mx3000control has had this scrambling since 2017; `oNgtEng` was pointed out by drakonia-linux and lindwurm. Their code and this tool's give identical results.
+The offsets are the text `oNgtEng` from the vendor's `HIDApi.dll`, with the two hex digits of each byte swapped (`o` is `6F`, which gives `F6`), listed here from last to first. mx3000control has had this scrambling since 2017; `oNgtEng` was pointed out by drakonia-linux and lindwurm. Their code and this tool's give identical results.
 
 Seven zero digits encode to `3A 23 B7 B7 33 A7 B2`. The Python version is in [`codec.py`](src/mx2000b/codec.py).
+
+### The key
+
+The vendor's code has one more step: it XORs the 7 scrambled bytes with a key. The key is normally all zeros, which changes nothing, so the code above leaves the step out. It only matters if some software gives the mouse a [new key](#do-not-use-0f-and-8f).
+
+```c
+/* After encode() and before decode(). Doing it twice undoes it. */
+void xor_key(unsigned char out[7], const unsigned char key[8])
+{
+    for (int r = 0; r < 7; r++)
+        out[ORDER[r]] ^= key[7 - r];
+}
+```
+
+The key has 8 bytes, like a packet. `key[0]` lines up with the unscrambled first byte and is not used. `codec.py` includes this step and gives the same results as the vendor's own functions, run in an emulator with random keys. It has never been tried on a mouse with a changed key.
 
 ## Settings commands
 
