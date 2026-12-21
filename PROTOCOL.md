@@ -109,7 +109,9 @@ The value is the report interval in milliseconds. The mouse disconnects and come
 | 4 | 250 Hz | ✅ |
 | 8 | 125 Hz | ➖ |
 
-Values 3, 5, 6 and 7 are accepted, but on the Linux machine used for testing they ran as 2, 4, 4 and 4.
+Only the 1000 Hz command was captured from the vendor's software; the other three were worked out and timed on the mouse from Linux.
+
+Values 3, 5, 6 and 7 are accepted, but on the Linux machine used for testing the interval was rounded down to a power of two: 3 ran at 500 Hz, and 5, 6 and 7 at 250 Hz. The tool does not offer them. Values above 8 are untested.
 
 ## Button table
 

@@ -113,20 +113,7 @@ Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, suc
 
 Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, polling, setup) and 8-byte output reports on interface 2 (button table and macro blocks). Each packet's 7 payload bytes are scrambled; `src/mx2000b/codec.py` has the exact scheme. `src/mx2000b/protocol.py` lists the 209 writes of an Apply.
 
-The polling rate is a separate report 7 command whose value is the report interval in ms:
-
-| Rate | Value | Feature report |
-| --- | --- | --- |
-| 1000 Hz | 1 | `07 3A 2B B7 BF 33 A7 B2` |
-| 500 Hz | 2 | `07 3A 33 B7 BF 33 A7 B2` |
-| 250 Hz | 4 | `07 3A 43 B7 BF 33 A7 B2` |
-| 125 Hz | 8 | `07 3A 63 B7 BF 33 A7 B2` |
-
-The official Windows software only offers 250, 500 and 1000 Hz; 125 Hz is not an official setting, but it works. Only the 1000 Hz command was captured from that software; the other three were worked out and timed on the mouse from Linux.
-
-Values 3, 5, 6 and 7 are accepted, but on the Linux machine used for testing the interval was rounded down to a power of two (3 ran at 500 Hz; 5, 6 and 7 at 250 Hz), so the tool does not offer them. Values above 8 are untested.
-
-After a change, the mouse disconnects and re-enumerates with that USB bInterval, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to come back. The new device nodes need the udev rule; manual ACLs are lost.
+The polling rate is not part of an Apply. After a change, the mouse disconnects and comes back at the new rate, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to return. The new device nodes need the udev rule; manual ACLs are lost. 125 Hz works, but the vendor's Windows app does not offer it.
 
 ## License
 
