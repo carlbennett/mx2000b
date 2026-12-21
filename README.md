@@ -14,6 +14,14 @@ sudo udevadm control --reload && sudo udevadm trigger
 
 The udev rule lets the logged-in user read and write the mouse's hidraw nodes. Without it, run the tool as root.
 
+To run it without installing, from the repository:
+
+```
+PYTHONPATH=src python3 -m mx2000b read
+```
+
+`pip install --user -e .` instead installs a command that uses the repository directly, so it needs no reinstall after a `git pull`.
+
 ## Use
 
 ```
@@ -26,10 +34,16 @@ mx2000b color ff8000             # LED colour only
 mx2000b brightness middle        # off, low, middle, high
 mx2000b pulse slow               # steady, slow, middle, fast
 mx2000b dpi 1500                 # 500 1000 1500 2000 3000 4000 5000
+mx2000b sensitivity 8            # X and Y, 1 (slowest) to 10 (full speed)
+mx2000b sensitivity 10 6         # X (left and right), then Y (up and down)
+mx2000b button tilt_left media:mute    # change one button, keep the rest
+mx2000b button back key:ctrl+c -n      # print the writes instead of sending them
 mx2000b polling 1000             # 125, 250, 500 or 1000; the mouse reconnects
 ```
 
 Settings are stored in the mouse and survive unplugging. `apply` rewrites everything: anything the file leaves out goes back to the app's defaults.
+
+`button` reads everything from the mouse, changes that one button and writes it all back: the mouse only accepts the button table and macros as a whole. Buttons and macros go back exactly as read. It takes the functions listed below, but not `macro:NAME`, since that needs a `[macros]` section; use `apply` for macros.
 
 `read` changes nothing in the mouse and takes a few seconds. Its output is a valid configuration, so `mx2000b read > my.toml` makes a backup. The mouse does not store macro names, so each macro is named after its button. Anything the tool does not recognise is printed as a comment. With a file, the exit status is 1 if anything differs.
 

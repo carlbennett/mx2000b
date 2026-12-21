@@ -148,6 +148,58 @@ class Readback(unittest.TestCase):
             with self.assertRaises(ValueError):
                 protocol.read_request(cmd)
 
+    def raw_reads(self, cfg):
+        """What Mouse.read_all returns for a mouse holding cfg."""
+        seq = [p for _, p in protocol.apply_sequence(cfg)] + [protocol.cmd_polling(cfg.polling)[1]]
+        plain = [codec.decode(p[1:])[::-1] for p in seq]
+        settings = {d[0]: d[1:] + b"\0" for i, d in enumerate(plain) if i in (2, 205, 206, 207, 208, 209)}
+        return settings, seq[4:12], seq[13:205]
+
+    def run_cli(self, reads, *argv):
+        sent = []
+
+        class FakeMouse:
+            def read_all(self):
+                return reads
+
+            def send(self, seq):
+                sent.extend(seq)
+
+            def close(self):
+                pass
+        saved, cli.device.Mouse = cli.device.Mouse, FakeMouse
+        try:
+            cli.main(list(argv))
+        finally:
+            cli.device.Mouse = saved
+        return sent
+
+    def test_button_command(self):
+        # Changing one button = a full Apply of what the mouse holds, with only that button changed.
+        mouse = config.load(os.path.join(HERE, "..", "examples", "carl.toml"))
+        mouse.buttons[4] = protocol.parse_function("key:ctrl+a")  # a macro that must survive
+        reads = self.raw_reads(mouse)
+        for name, spec in (("tilt_left", "media:mute"), ("button6", "key:ctrl+c"), ("back", "disabled")):
+            with self.subTest(name):
+                want = config.load(os.path.join(HERE, "..", "examples", "carl.toml"))
+                want.buttons.update(mouse.buttons)
+                want.buttons[protocol.RECORDS[name]] = protocol.parse_function(spec)
+                self.assertEqual(self.run_cli(reads, "button", name, spec), protocol.apply_sequence(want))
+        for argv in (("button", "nope", "disabled"), ("button", "back", "macro:x"), ("button", "back", "bogus:x")):
+            with self.subTest(argv), self.assertRaises(SystemExit):
+                self.run_cli(reads, *argv)
+        settings, table, macros = reads
+        odd = dict(settings)
+        odd[0x09] = b"\x09" + odd[0x09][1:]  # a DPI level the tool has no name for
+        with self.assertRaises(SystemExit):
+            self.run_cli((odd, table, macros), "button", "back", "disabled")
+
+    def test_sensitivity_command(self):
+        self.assertEqual(self.run_cli(None, "sensitivity", "4"), [protocol.cmd_sensitivity(4, 4)])
+        self.assertEqual(self.run_cli(None, "sensitivity", "10", "3"), [protocol.cmd_sensitivity(10, 3)])
+        with self.assertRaises(SystemExit):
+            self.run_cli(None, "sensitivity", "11")
+
 
 class Codec(unittest.TestCase):
     def test_roundtrip_all_fixture_packets(self):
