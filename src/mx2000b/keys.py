@@ -35,6 +35,7 @@ CONSUMER = {
     "browser_search": 0x221, "browser_home": 0x223, "browser_back": 0x224,
     "browser_forward": 0x225, "browser_stop": 0x226, "browser_refresh": 0x227,
     "browser_bookmarks": 0x22A,
+    "brightness_up": 0x6F, "brightness_down": 0x70, "web_browser": 0x196, "lock_screen": 0x19E,
 }
 
 
