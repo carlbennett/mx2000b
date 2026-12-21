@@ -62,9 +62,9 @@ button6 = "macro:greet"
 
 ### Media keys
 
-Use these as `media:NAME`. "Official" keys are in the Windows app's Media menu. The others are not offered by the app, but the mouse can send them. Each group is in code order.
+Use these as `media:NAME`. Keys marked ✅ under "Vendor" are in the vendor's Windows app, in its Media menu. The app does not offer the others (➖), but the mouse can send them. Each group is in code order.
 
-| Name | Code | Key | Official |
+| Name | Code | Key | Vendor |
 |---|---|---|:---:|
 | `next` | `0xB5` | Next track | ✅ |
 | `previous` | `0xB6` | Previous track | ✅ |
@@ -97,7 +97,7 @@ Every key in the table was tested: the mouse sends the right code. What a key do
 - `lock_screen` did nothing. `key:meta+l` does lock the screen.
 - `brightness_up` and `brightness_down` did nothing on a desktop PC without an adjustable backlight.
 
-Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, such as `media:0x18E`; those are unofficial too. Where to look codes up:
+Any other HID consumer code from `0x0` to `0x2FFF` can be given as a number, such as `media:0x18E`; the vendor's app does not offer those either. Where to look codes up:
 
 - [HID Usage Tables 1.7](https://www.usb.org/sites/default/files/hut1_7.pdf), chapter 15, "Consumer Page (0x0C)": every code in the USB standard.
 - [hid-input.c](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-input.c) in the Linux kernel: the codes Linux turns into keys. The mouse can send others, but on Linux they are unlikely to do anything.
