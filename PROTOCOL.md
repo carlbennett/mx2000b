@@ -108,7 +108,7 @@ The key has 8 bytes, like a packet. `key[0]` lines up with the unscrambled first
 
 ## Settings commands
 
-Sent as feature report 7 on interface 1. `d6` is the command. Each one can be sent alone and takes effect at once.
+Sent as feature report 7 on interface 1. `d6` is the command. Each one can be sent alone and takes effect at once. The mouse stores them itself, with no separate save command: colour, brightness and pulsing sent this way were still there after its USB power was cut for 6 seconds.
 
 | Command (`d6`) | `d0` | `d1` | `d2` | `d3` | `d4` | `d5` | Setting |
 |---|---|---|---|---|---|---|---|
@@ -265,6 +265,8 @@ Packets 1 to 4 and 13 are the same in every capture. The polling rate is not par
 
 1. Send the read command as feature report 7 on interface 1, with the other digits 0.
 2. Get feature report 7 (ask for exactly 8 bytes) and descramble it. The first value is in `d6`, the second in `d5`, and so on; the command itself is not repeated.
+
+Always send the read command first. Without it, the request either fails or repeats the answer for the last setting that was read or written.
 
 | Read command (`d6`) | Packet | Answer: `d6`, `d5`, `d4` |
 |---|---|---|
