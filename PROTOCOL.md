@@ -236,6 +236,8 @@ The vendor's Apply button sends 209 packets in this order. Values shown are digi
 
 Packets 4 and 13 give the number of bytes that follow, as a 16-bit number with the low byte in `d4` and the high byte in `d3`, and the first byte of each packet counted: `0x0040` (64) for the button table and `0x0600` (1536) for the macros. These meanings come from the vendor's code. In a test without packet 4, the mouse ignored the new button table. Other sizes have not been tried.
 
+**Always send every packet announced.** mx3000control's author sent only part of the button table, and their MX-3000 stopped responding until it was unplugged.
+
 **Do not leave out packet 13.** This was deliberately not tested: the macro data might carry on past the button table into unknown memory, which a normal Apply might not repair.
 
 Packets 1 to 4 and 13 are the same in every capture. The polling rate is not part of an Apply; it is sent on its own.
@@ -284,8 +286,8 @@ Button table and macro packets, with the plain byte `p` first:
 
 ## Unknowns
 
-- What command `03` does. The vendor's software sends it with `d5` = 1, followed by `02`, before most saves. drakonia-linux saw no effect from 0, 1 or 2. New buttons and macros take effect without `03` and `02`; whether they then also survive losing power has not been tested.
-- What `d5` = 1 means in commands `04` and `05`.
+- What command `03` does. The vendor's software sends it with `d5` = 1, followed by `02`, before most saves. drakonia-linux saw no effect from 0, 1 or 2. It is not needed for saving: new buttons and macros take effect without `03` and `02`, and a new button set that way was still there after the mouse's USB power was cut for 6 seconds.
+- What `d5` = 1 means in commands `04` and `05`. No known tool sends anything else, and since both start a write to the mouse's memory, trying other values is risky.
 - Whether any command reads the settings back; see [Reading back](#reading-back).
 - Other commands. Only the ones the vendor's software was seen sending, plus the extra polling values, have been tried.
 
