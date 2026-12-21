@@ -2,7 +2,7 @@
 
 How the Perixx MX-2000B (Holtek USB `04d9:a067`) stores its lighting, DPI, polling rate, buttons and macros. The Sharkoon Drakonia uses the same USB ID; this was only tested on the MX-2000B.
 
-It was worked out from USB captures of the vendor's Windows software and checked by writing to the mouse from Linux. Things that are not understood are listed under [Unknowns](#unknowns).
+It was worked out from USB captures and disassembly of the vendor's Windows software, and checked by writing to the mouse from Linux. Things that are not understood are listed under [Unknowns](#unknowns).
 
 1. [Interfaces](#interfaces)
 2. [Packets](#packets)
@@ -87,6 +87,7 @@ Sent as feature report 7 on interface 1. `d6` is the command. Each one can be se
 | `0A` | 0 | 0 | 0 | Blue | Red | Green | LED colour, `00` to `FF` each |
 | `0B` | 0 | 0 | 0 | 0 | 0 | Level | LED pulsing |
 | `0C` | 0 | 0 | 0 | 0 | 0 | Level | LED brightness |
+| `12` | 0 | 0 | 0 | 0 | X | Y | Sensitivity, 1 to 10 for each axis |
 
 | Level | DPI (`09`) | Pulsing (`0B`) | Brightness (`0C`) |
 |---|---|---|---|
@@ -97,6 +98,10 @@ Sent as feature report 7 on interface 1. `d6` is the command. Each one can be se
 | 5 | 3000 | | |
 | 6 | 4000 | | |
 | 7 | 5000 | | |
+
+### Sensitivity
+
+10 is the vendor's default and full speed; lower is slower. The vendor's software limits both values to 1 to 10, and sends the same value twice unless separate X and Y sensitivity is turned on. Tested on the mouse with Y at 2 and X at 10: only up and down got slower. This tool always sends 10 and 10.
 
 ### Polling rate
 
@@ -109,7 +114,7 @@ The value is the report interval in milliseconds. The mouse disconnects and come
 | 4 | 250 Hz | ✅ |
 | 8 | 125 Hz | ➖ |
 
-Only the 1000 Hz command was captured from the vendor's software; the other three were worked out and timed on the mouse from Linux.
+Only the 1000 Hz command was captured. The vendor's code uses the same values for 500 and 250 Hz. The 500, 250 and 125 Hz rates were timed on the mouse from Linux.
 
 Values 3, 5, 6 and 7 are accepted, but on the Linux machine used for testing the interval was rounded down to a power of two: 3 ran at 500 Hz, and 5, 6 and 7 at 250 Hz. The tool does not offer them. Values above 8 are untested.
 
@@ -182,23 +187,25 @@ Its table record has length `0A`: 2 + 2 × 4 events.
 
 ## A full Apply
 
-The vendor's Apply button sends 209 packets in this order. Setup contents are digits `d0` to `d6`.
+The vendor's Apply button sends 209 packets in this order. Values shown are digits `d0` to `d6`.
 
 | Packets | To | Contents |
 |---|---|---|
-| 1 | Interface 1 | Setup: `00 00 00 00 00 01 03` |
-| 2 | Interface 1 | Setup: `00 00 00 00 00 01 02` |
-| 3 | Interface 1 | Setup: `00 00 00 00 0A 0A 12` |
-| 4 | Interface 1 | Setup: `00 00 00 00 40 01 04` |
+| 1 | Interface 1 | Setup: `00 00 00 00 00 01 03`, meaning unknown |
+| 2 | Interface 1 | Setup: `00 00 00 00 00 01 02`, meaning unknown |
+| 3 | Interface 1 | Sensitivity: `00 00 00 00 0A 0A 12` |
+| 4 | Interface 1 | Start of the button table: `00 00 00 00 40 01 04` |
 | 5-12 | Interface 2 | Button table |
-| 13 | Interface 1 | Setup: `00 00 00 06 00 01 05` |
+| 13 | Interface 1 | Start of the macros: `00 00 00 06 00 01 05` |
 | 14-205 | Interface 2 | 16 macro blocks of 12 packets, in record order |
 | 206 | Interface 1 | LED colour |
 | 207 | Interface 1 | LED pulsing |
 | 208 | Interface 1 | LED brightness |
 | 209 | Interface 1 | DPI |
 
-The setup packets are the same in every capture. The polling rate is not part of an Apply; it is sent on its own.
+Packets 4 and 13 give the number of bytes that follow, as a 16-bit number with the low byte in `d4` and the high byte in `d3`: `0x0040` (64) for the button table and `0x0600` (1536) for the macros. These meanings come from the vendor's code. In a test without packet 4, the mouse ignored the new button table. Leaving out packet 13 and using other sizes have not been tried.
+
+Packets 1 to 4 and 13 are the same in every capture. The polling rate is not part of an Apply; it is sent on its own.
 
 ## Reading back
 
@@ -238,7 +245,8 @@ Button table and macro packets, with the plain byte `p` first:
 
 ## Unknowns
 
-- What the five setup packets do, and whether the button table works without them. This tool always sends the full Apply.
+- What commands `03` and `02` do. The vendor's software sends them as a pair, both with `d5` = 1, before most saves, even one that only changes the DPI. The settings commands above work without them, and so do new buttons and macros in an otherwise full Apply. Whether those changes also survive losing power has not been tested.
+- What `d5` = 1 means in commands `04` and `05`.
 - Delays inside macros. The vendor's software can record them, but that was never captured.
-- Whether any command reads the settings back.
+- Whether any command reads the settings back. The vendor's software has code to receive data blocks from the mouse, one the size of the button table, but nothing was found that turns it on.
 - Other commands. Only the ones the vendor's software was seen sending, plus the extra polling values, have been tried.
