@@ -72,6 +72,14 @@ class Codec(unittest.TestCase):
                 wire = bytes.fromhex(line.split(None, 3)[3].replace(" ", ""))
                 self.assertEqual(codec.encode(codec.decode(wire)), wire)
 
+    def test_polling_values(self):
+        for hz, ms in ((1000, 1), (500, 2), (250, 4)):
+            kind, payload = protocol.cmd_polling(hz)
+            self.assertEqual((kind, payload[0]), ("feature", 7))
+            self.assertEqual(bytes(codec.decode(payload[1:])), bytes([0, 0, 0, 0, 0, ms, 1]))
+        with self.assertRaises(ValueError):
+            protocol.cmd_polling(333)
+
     def test_roundtrip_random(self):
         import random
         rnd = random.Random(1)

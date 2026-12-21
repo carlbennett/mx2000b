@@ -25,7 +25,7 @@ from . import codec
 from .keys import MOUSE, consumer_code, key_code
 
 DPI_LEVELS = (500, 1000, 1500, 2000, 3000, 4000, 5000)
-POLLING = {1000: 1, 500: 2}  # value = report interval in ms (= USB bInterval)
+POLLING = {1000: 1, 500: 2, 250: 4}  # value = report interval in ms (= USB bInterval)
 LEVELS = {"brightness": ("off", "low", "middle", "high"),
           "pulse": ("steady", "slow", "middle", "fast")}
 
