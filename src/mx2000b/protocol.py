@@ -2,7 +2,8 @@
 
 An Apply is 209 writes, in the order the Windows app sends them:
 
-  1-2    report 7: fixed setup commands (meaning unknown)
+  1      report 7: fixed setup command (meaning unknown)
+  2      report 7: operating mode, normal
   3      report 7: sensitivity
   4      report 7: start of the button table (64 bytes)
   5-12   input2: button table, 8 packets x 2 records of (type, code, lo, hi)

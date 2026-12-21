@@ -2,7 +2,7 @@
 
 How the Perixx MX-2000B (Holtek USB `04d9:a067`) stores its lighting, DPI, polling rate, buttons and macros. The Sharkoon Drakonia uses the same USB ID; this was only tested on the MX-2000B.
 
-It was worked out from USB captures and disassembly of the vendor's Windows software, and checked by writing to the mouse from Linux. Things that are not understood are listed under [Unknowns](#unknowns).
+It was worked out from USB captures and disassembly of the vendor's Windows software, and checked by writing to the mouse from Linux. Things that are not understood are listed under [Unknowns](#unknowns), and other projects for the same USB ID under [Related projects](#related-projects). Anything taken from them is marked as such.
 
 1. [Interfaces](#interfaces)
 2. [Packets](#packets)
@@ -14,6 +14,7 @@ It was worked out from USB captures and disassembly of the vendor's Windows soft
 8. [Reading back](#reading-back)
 9. [Example packets](#example-packets)
 10. [Unknowns](#unknowns)
+11. [Related projects](#related-projects)
 
 ## Interfaces
 
@@ -86,6 +87,8 @@ void decode(const unsigned char in[7], unsigned char d[7])
 }
 ```
 
+The offsets are the text `oNgtEng` from the vendor's `HIDApi.dll`, with the two hex digits of each byte swapped (`o` is `6F`, which gives `F6`), listed here from last to first. The vendor's code also XORs with zeros, which changes nothing. mx3000control has had this scrambling since 2017; `oNgtEng` was pointed out by drakonia-linux and lindwurm. Their code and this tool's give identical results.
+
 Seven zero digits encode to `3A 23 B7 B7 33 A7 B2`. The Python version is in [`codec.py`](src/mx2000b/codec.py).
 
 ## Settings commands
@@ -95,6 +98,7 @@ Sent as feature report 7 on interface 1. `d6` is the command. Each one can be se
 | Command (`d6`) | `d0` | `d1` | `d2` | `d3` | `d4` | `d5` | Setting |
 |---|---|---|---|---|---|---|---|
 | `01` | 0 | 0 | 0 | 0 | 0 | Interval | Polling rate |
+| `02` | 0 | 0 | 0 | 0 | 0 | Mode | Operating mode |
 | `09` | 0 | 0 | 0 | 0 | 0 | Level | DPI |
 | `0A` | 0 | 0 | 0 | Blue | Red | Green | LED colour, `00` to `FF` each |
 | `0B` | 0 | 0 | 0 | 0 | 0 | Level | LED pulsing |
@@ -111,9 +115,19 @@ Sent as feature report 7 on interface 1. `d6` is the command. Each one can be se
 | 6 | 4000 | | |
 | 7 | 5000 | | |
 
+### Operating mode
+
+| Mode | Effect |
+|---|---|
+| 1 | Normal |
+| 0 | Sensor off: no movement and no DPI buttons, but clicks still work |
+| 2 | The mouse reports nothing |
+
+Tested by drakonia-linux on a Sharkoon Drakonia, not on the MX-2000B. Sending mode 1 brings the mouse back to normal, and every Apply does that.
+
 ### Sensitivity
 
-10 is the vendor's default and full speed; lower is slower. The vendor's software only allows values from 1 to 10, and sends the same value twice unless separate X and Y sensitivity is turned on. Tested on the mouse with Y at 2 and X at 10: only up and down got slower. In this tool it is the `[sensitivity]` section of the configuration file.
+10 is the vendor's default and full speed; lower is slower. The vendor's software only allows values from 1 to 10, and sends the same value twice unless separate X and Y sensitivity is turned on. Tested on the mouse with Y at 2 and X at 10: only up and down got slower. On the Sharkoon Drakonia, drakonia-linux found the two values the other way round (X in `d5`, Y in `d4`). In this tool it is the `[sensitivity]` section of the configuration file.
 
 ### Polling rate
 
@@ -209,7 +223,7 @@ The vendor's Apply button sends 209 packets in this order. Values shown are digi
 | Packets | To | Contents |
 |---|---|---|
 | 1 | Interface 1 | Setup: `00 00 00 00 00 01 03`, meaning unknown |
-| 2 | Interface 1 | Setup: `00 00 00 00 00 01 02`, meaning unknown |
+| 2 | Interface 1 | Operating mode, normal: `00 00 00 00 00 01 02` |
 | 3 | Interface 1 | Sensitivity: `00 00 00 00 0A 0A 12` |
 | 4 | Interface 1 | Start of the button table: `00 00 00 00 40 01 04` |
 | 5-12 | Interface 2 | Button table |
@@ -229,6 +243,8 @@ Packets 1 to 4 and 13 are the same in every capture. The polling rate is not par
 ## Reading back
 
 The vendor's software never reads settings from the mouse. Reading feature report 7 only reflects the last report 7 that was written, so there is no known way to get the current settings.
+
+Standard read requests (input, output and feature) on interface 2 are all refused, and the mouse sends nothing there on its own. The vendor's software has code to receive data blocks from the mouse, one the size of the button table, but nothing in it turns that code on. drakonia-linux and lindwurm also found no way to read the mouse.
 
 ## Example packets
 
@@ -264,7 +280,19 @@ Button table and macro packets, with the plain byte `p` first:
 
 ## Unknowns
 
-- What commands `03` and `02` do. The vendor's software sends them as a pair, both with `d5` = 1, before most saves, even one that only changes the DPI. The settings commands above work without them, and so do new buttons and macros in an otherwise full Apply. Whether those changes also survive losing power has not been tested. One clue: the vendor's software also has code that compares two data dumps from the mouse and then sends `02` with `d5` = 1 if they match and 0 if not.
+- What command `03` does. The vendor's software sends it with `d5` = 1, followed by `02`, before most saves. drakonia-linux saw no effect from 0, 1 or 2. New buttons and macros take effect without `03` and `02`; whether they then also survive losing power has not been tested.
+- Why the vendor's software has code that compares two data dumps from the mouse and then sends `02` with mode 1 if they match and 0 if not.
 - What `d5` = 1 means in commands `04` and `05`.
-- Whether any command reads the settings back. The vendor's software has code to receive data blocks from the mouse, one the size of the button table, but nothing was found that turns it on.
+- Whether any command reads the settings back; see [Reading back](#reading-back).
 - Other commands. Only the ones the vendor's software was seen sending, plus the extra polling values, have been tried.
+
+## Related projects
+
+All for USB ID `04d9:a067`:
+
+- [mx3000control](https://github.com/gianluca-nitti/mx3000control) by Gianluca Nitti: Linux tool for the Perixx MX-3000 mouse.
+- [drakonia-linux](https://github.com/ergot-lef/drakonia-linux) by ergot-lef: Python tool and libratbag driver for the Sharkoon Drakonia, with its own [PROTOCOL.md](https://github.com/ergot-lef/drakonia-linux/blob/HEAD/PROTOCOL.md).
+- [lindwurm](https://github.com/glockma98/lindwurm) by glockma98: command-line, terminal and graphical tool for the Sharkoon Drakonia Black; can import the vendor's `Mouse.ini`.
+- [sharkoon_drakonia_LED](https://github.com/rossinek/sharkoon_drakonia_LED) by rossinek: LED control for the Sharkoon Drakonia and Tracer Recon.
+
+sharkoon_drakonia_LED's packets helped early on: they showed that each LED setting can be sent alone. The other three were found only after this protocol had been worked out, and added what command `02` does and where the scrambling offsets come from.

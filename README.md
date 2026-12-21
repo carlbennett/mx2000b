@@ -124,6 +124,10 @@ Writes go to two interfaces: HID feature report 7 on interface 1 (LED, DPI, sens
 
 The polling rate is not part of an Apply. After a change, the mouse disconnects and comes back at the new rate, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to return. The new device nodes need the udev rule; manual ACLs are lost. 125 Hz works, but the vendor's Windows app does not offer it.
 
+## Related projects
+
+Other tools for mice with the same USB ID: [mx3000control](https://github.com/gianluca-nitti/mx3000control) (Perixx MX-3000), [drakonia-linux](https://github.com/ergot-lef/drakonia-linux) and [lindwurm](https://github.com/glockma98/lindwurm) (Sharkoon Drakonia), and [sharkoon_drakonia_LED](https://github.com/rossinek/sharkoon_drakonia_LED) (LED only). [PROTOCOL.md](PROTOCOL.md#related-projects) says what it takes from them.
+
 ## License
 
 Copyright (C) 2026 Carl Bennett
