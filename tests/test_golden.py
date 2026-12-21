@@ -73,7 +73,7 @@ class Codec(unittest.TestCase):
                 self.assertEqual(codec.encode(codec.decode(wire)), wire)
 
     def test_polling_values(self):
-        for hz, ms in ((1000, 1), (500, 2), (250, 4)):
+        for hz, ms in ((1000, 1), (500, 2), (250, 4), (125, 8)):
             kind, payload = protocol.cmd_polling(hz)
             self.assertEqual((kind, payload[0]), ("feature", 7))
             self.assertEqual(bytes(codec.decode(payload[1:])), bytes([0, 0, 0, 0, 0, ms, 1]))

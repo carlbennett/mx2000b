@@ -24,14 +24,14 @@ mx2000b color ff8000             # LED colour only
 mx2000b brightness middle        # off, low, middle, high
 mx2000b pulse slow               # steady, slow, middle, fast
 mx2000b dpi 1500                 # 500 1000 1500 2000 3000 4000 5000
-mx2000b polling 1000             # 250, 500 or 1000; the mouse reconnects
+mx2000b polling 1000             # 125, 250, 500 or 1000; the mouse reconnects
 ```
 
 Settings are stored in the mouse and survive unplugging. `apply` rewrites everything: anything the file leaves out goes back to the app's defaults.
 
 ## Configuration
 
-See `examples/carl.toml`. Top level: `polling` (250, 500 or 1000), `dpi`, `[led]`, `[buttons]`, `[macros]`.
+See `examples/carl.toml`. Top level: `polling` (125, 250, 500 or 1000), `dpi`, `[led]`, `[buttons]`, `[macros]`.
 
 Buttons: `left right middle forward back tilt_left tilt_right dpi_up dpi_down button6 button8`. The Windows app numbers them 1 left, 2 tilt_left, 3 middle, 4 forward, 5 back, 6 button6, 7 right, 8 button8, 9 tilt_right, 10 dpi_up, 11 dpi_down.
 
@@ -76,8 +76,11 @@ The polling rate is a separate report 7 command whose value is the report interv
 | 1000 Hz | 1 | `07 3A 2B B7 BF 33 A7 B2` |
 | 500 Hz | 2 | `07 3A 33 B7 BF 33 A7 B2` |
 | 250 Hz | 4 | `07 3A 43 B7 BF 33 A7 B2` |
+| 125 Hz | 8 | `07 3A 63 B7 BF 33 A7 B2` |
 
-Only the 1000 Hz command was captured from the Windows app; 500 and 250 Hz were worked out and timed on the mouse from Linux. Value 3 is accepted, but the mouse still reported every 2 ms, so the tool does not offer it.
+The official Windows software only offers 250, 500 and 1000 Hz; 125 Hz is not an official setting, but it works. Only the 1000 Hz command was captured from that software; the other three were worked out and timed on the mouse from Linux.
+
+Values 3, 5, 6 and 7 are accepted, but on the Linux machine used for testing the interval was rounded down to a power of two (3 ran at 500 Hz; 5, 6 and 7 at 250 Hz), so the tool does not offer them. Values above 8 are untested.
 
 After a change, the mouse disconnects and re-enumerates with that USB bInterval, so the tool reads the current rate from sysfs, changes it only when needed, and waits for the mouse to come back. The new device nodes need the udev rule; manual ACLs are lost.
 
