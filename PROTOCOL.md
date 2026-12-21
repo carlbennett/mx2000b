@@ -244,7 +244,11 @@ Packets 1 to 4 and 13 are the same in every capture. The polling rate is not par
 
 The vendor's software never reads settings from the mouse. Reading feature report 7 only reflects the last report 7 that was written, so there is no known way to get the current settings.
 
-Standard read requests (input, output and feature) on interface 2 are all refused, and the mouse sends nothing there on its own. The vendor's software has code to receive data blocks from the mouse, one the size of the button table, but nothing in it turns that code on. drakonia-linux and lindwurm also found no way to read the mouse.
+Standard read requests (input, output and feature) on interface 2 are all refused, and the mouse sends nothing there on its own. The vendor's software has code to receive data blocks from the mouse, one the size of the button table, but nothing in it turns that code on.
+
+The largest of those blocks is 3072 bytes, and is almost certainly the firmware of the optical sensor, not settings. The code calls it SROM, the sensor maker's name for that firmware. The mouse is reported to use an Avago ADNS-9500 (not checked by opening one), whose [datasheet](https://datasheet.sic-components.com/ADNS-9500.pdf) gives 3K as one of its two firmware sizes. The code compares the block with a reference, then sends command `02` with mode 1 if they match or 0 (sensor off) if not. It looks like an unfinished factory test: the reference is never filled in, so it is all zeros.
+
+drakonia-linux and lindwurm also found no way to read the mouse.
 
 ## Example packets
 
@@ -281,7 +285,6 @@ Button table and macro packets, with the plain byte `p` first:
 ## Unknowns
 
 - What command `03` does. The vendor's software sends it with `d5` = 1, followed by `02`, before most saves. drakonia-linux saw no effect from 0, 1 or 2. New buttons and macros take effect without `03` and `02`; whether they then also survive losing power has not been tested.
-- Why the vendor's software has code that compares two data dumps from the mouse and then sends `02` with mode 1 if they match and 0 if not.
 - What `d5` = 1 means in commands `04` and `05`.
 - Whether any command reads the settings back; see [Reading back](#reading-back).
 - Other commands. Only the ones the vendor's software was seen sending, plus the extra polling values, have been tried.
