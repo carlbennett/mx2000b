@@ -244,13 +244,42 @@ Packets 1 to 4 and 13 are the same in every capture. The polling rate is not par
 
 ## Reading back
 
-The vendor's software never reads settings from the mouse. Reading feature report 7 only reflects the last report 7 that was written, so there is no known way to get the current settings.
+**Add `0x80` to a command to read that setting instead of writing it.** The vendor's software never does this. The clue was an unused function in its `HIDApi.dll`, which sends command `8F` and then reads an answer. Every read command in the two tables below was tested on the mouse.
 
-Standard read requests (input, output and feature) on interface 2 are all refused, and the mouse sends nothing there on its own. The vendor's software has code to receive data blocks from the mouse, one the size of the button table, but nothing in it turns that code on.
+### Settings
 
-The largest of those blocks is 3072 bytes, and is almost certainly the firmware of the optical sensor, not settings. The code calls it SROM, the sensor maker's name for that firmware. The mouse is reported to use an Avago ADNS-9500 (not checked by opening one), whose [datasheet](https://datasheet.sic-components.com/ADNS-9500.pdf) gives 3K as one of its two firmware sizes. The code compares the block with a reference, then sends command `02` with mode 1 if they match or 0 (sensor off) if not. It looks like an unfinished factory test: the reference is never filled in, so it is all zeros.
+1. Send the read command as feature report 7 on interface 1, with the other digits 0.
+2. Get feature report 7 (ask for exactly 8 bytes) and descramble it. The first value is in `d6`, the second in `d5`, and so on; the command itself is not repeated.
 
-drakonia-linux and lindwurm also found no way to read the mouse.
+| Read command (`d6`) | Packet | Answer: `d6`, `d5`, `d4` |
+|---|---|---|
+| `81` | `07 3A 23 B3 BF 33 A7 B2` | Polling interval in ms |
+| `82` | `07 3A 23 B3 C7 33 A7 B2` | Operating mode |
+| `83` | `07 3A 23 B3 CF 33 A7 B2` | Value of the unknown command `03` (1) |
+| `89` | `07 3A 23 B3 FF 33 A7 B2` | DPI level |
+| `8A` | `07 3A 23 B4 07 33 A7 B2` | Green, red, blue |
+| `8B` | `07 3A 23 B4 0F 33 A7 B2` | Pulsing |
+| `8C` | `07 3A 23 B4 17 33 A7 B2` | Brightness |
+| `92` | `07 3A 23 B4 47 33 A7 B2` | Sensitivity Y, X, then `03 01 00 08` (meaning unknown) |
+
+### Button table and macros
+
+Send `84` or `85` with the same size as for writing. The mouse then sends the data as 8-byte input reports on interface 2, in the same format as when writing: one plain byte and 7 scrambled bytes.
+
+| Read command | Digits `d0` to `d6` | Packet | Answer |
+|---|---|---|---|
+| Button table | `00 00 00 00 40 01 84` | `07 3A 2D B3 D7 33 A7 B2` | 8 reports (64 bytes) |
+| Macros | `00 00 00 06 00 01 85` | `07 6A 2B B3 DF 33 A7 B2` | 192 reports (1536 bytes), about 3 seconds |
+
+Every byte matched what had been written.
+
+### Do not use `0F` and `8F`
+
+The unused function sends `0F` to announce 8 bytes, then writes a new scrambling key made from the PC's clock (it replaces the zeros in the XOR step), then sends `8F`. Neither was tried: a changed key could stop the mouse understanding any tool.
+
+### The vendor's sensor firmware check
+
+The vendor's software also has unused code to receive data blocks from the mouse. The largest is 3072 bytes, and is almost certainly the firmware of the optical sensor, not settings. The code calls it SROM, the sensor maker's name for that firmware. The mouse is reported to use an Avago ADNS-9500 (not checked by opening one), whose [datasheet](https://datasheet.sic-components.com/ADNS-9500.pdf) gives 3K as one of its two firmware sizes. The code compares the block with a reference, then sends command `02` with mode 1 if they match or 0 (sensor off) if not. It looks like an unfinished factory test: the reference is never filled in, so it is all zeros.
 
 ## Example packets
 
@@ -288,8 +317,9 @@ Button table and macro packets, with the plain byte `p` first:
 
 - What command `03` does. The vendor's software sends it with `d5` = 1, followed by `02`, before most saves. drakonia-linux saw no effect from 0, 1 or 2. It is not needed for saving: new buttons and macros take effect without `03` and `02`, and a new button set that way was still there after the mouse's USB power was cut for 6 seconds.
 - What `d5` = 1 means in commands `04` and `05`. No known tool sends anything else, and since both start a write to the mouse's memory, trying other values is risky.
-- Whether any command reads the settings back; see [Reading back](#reading-back).
-- Other commands. Only the ones the vendor's software was seen sending, plus the extra polling values, have been tried.
+- What the extra bytes in the sensitivity answer mean.
+- What commands `0F` and `8F` do exactly; see [Reading back](#do-not-use-0f-and-8f).
+- Other commands. Only the ones the vendor's software was seen sending, their read versions and the extra polling values have been tried.
 
 ## Related projects
 
